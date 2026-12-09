@@ -46,20 +46,19 @@ struct EncryptedProjectView: View {
     private var header: some View {
         HStack(spacing: 12) {
             Button(action: onBack) {
-                Label("Home", systemImage: "house")
-                    .font(.callout.weight(.medium))
-                    .frame(minWidth: 76, minHeight: 44)
-                    .contentShape(RoundedRectangle(cornerRadius: 10))
-                    .background(Color.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.1)))
+                Label("Back", systemImage: "chevron.left")
+                    .font(.callout)
+                    .frame(minWidth: 72, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .pointerHoverCursor()
-            .help("Return to the Folio home screen")
+            .help("Go back to the Folio home screen")
+            .disabled(controller.isUnlocking)
             Image(systemName: "lock.doc.fill").foregroundStyle(FolioStyle.gold)
             VStack(alignment: .leading, spacing: 2) {
                 Text(controller.displayName).font(.headline)
-                Text("Encrypted .rdm project · development boundary")
+                Text("Encrypted project file (.rdm) · experimental")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
@@ -88,7 +87,7 @@ struct EncryptedProjectView: View {
             Spacer()
             Image(systemName: "lock.doc").font(.system(size: 48)).foregroundStyle(FolioStyle.gold)
             Text("Encrypted projects").font(.largeTitle.weight(.semibold))
-            Text("Open or create an authenticated .rdm project. Folio asks for the folder that holds it rather than the file alone, because the project keeps an encrypted working copy in a .folio folder beside the archive. Its search index is memory-resident with an encrypted local cache; it is never connected to the plain-vault search cache.")
+            Text("Folio stores an encrypted project in a single .rdm file. Its encrypted drafts and search cache live in a hidden .folio folder beside that file. Choose the containing folder so Folio can access both. The .rdm extension is simply Folio’s encrypted-project file type.")
                 .foregroundStyle(.secondary).frame(maxWidth: 620, alignment: .leading).fixedSize(horizontal: false, vertical: true)
             if copyIsPreparing {
                 VStack(alignment: .leading, spacing: 9) {
@@ -108,7 +107,7 @@ struct EncryptedProjectView: View {
                 HStack(spacing: 12) {
                     Button("Create encrypted project…") { controller.chooseToCreate() }
                         .buttonStyle(.borderedProminent)
-                    Button("Open .rdm project…") { controller.chooseToOpen() }
+                    Button("Open encrypted project…") { controller.chooseToOpen() }
                         .buttonStyle(.bordered)
                     if let onImportCurrent {
                         Button("Encrypt current project as a copy…", action: onImportCurrent)
@@ -161,39 +160,63 @@ struct EncryptedProjectView: View {
                     SecureField("Passphrase", text: $controller.passphrase)
                         .textFieldStyle(.roundedBorder)
                         .focused($isCredentialFocused)
+                        .disabled(controller.isUnlocking)
                     Toggle("Remember passphrase in this Mac’s locked Keychain", isOn: $controller.rememberPassphrase)
                         .toggleStyle(.checkbox)
+                        .disabled(controller.isUnlocking)
                     HStack(spacing: 16) {
                         Button("Use saved passphrase") { Task { await controller.useSavedPassphrase() } }
                             .buttonStyle(.link)
+                            .disabled(controller.isUnlocking)
                         Button("Forget saved passphrase") { controller.forgetSavedPassphrase() }
                             .buttonStyle(.link)
+                            .disabled(controller.isUnlocking)
                     }
                     HStack {
                         Button("Use recovery code instead") { controller.useRecoveryCode() }
+                            .disabled(controller.isUnlocking)
                         Spacer()
-                        Button("Unlock") { Task { await controller.unlock() } }
-                            .buttonStyle(.borderedProminent)
-                            .keyboardShortcut(.defaultAction)
-                            .disabled(controller.passphrase.isEmpty)
+                        Button {
+                            Task { await controller.unlock() }
+                        } label: {
+                            HStack(spacing: 8) {
+                                if controller.isUnlocking { ProgressView().controlSize(.small) }
+                                Text(controller.isUnlocking ? "Unlocking…" : "Unlock")
+                            }
+                            .frame(minWidth: 96)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(controller.passphrase.isEmpty || controller.isUnlocking)
                     }
                 } else {
                     TextField("Recovery code", text: $controller.recoveryCode)
                         .textFieldStyle(.roundedBorder)
                         .font(.system(.body, design: .monospaced))
                         .focused($isCredentialFocused)
+                        .disabled(controller.isUnlocking)
                     HStack {
                         Button("Use passphrase instead") { controller.usePassphrase() }
                             .buttonStyle(.link)
+                            .disabled(controller.isUnlocking)
                         Spacer()
-                        Button("Recover and unlock") { Task { await controller.unlock() } }
-                            .buttonStyle(.borderedProminent)
-                            .keyboardShortcut(.defaultAction)
-                            .disabled(controller.recoveryCode.isEmpty)
+                        Button {
+                            Task { await controller.unlock() }
+                        } label: {
+                            HStack(spacing: 8) {
+                                if controller.isUnlocking { ProgressView().controlSize(.small) }
+                                Text(controller.isUnlocking ? "Recovering…" : "Recover and unlock")
+                            }
+                            .frame(minWidth: 136)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(controller.recoveryCode.isEmpty || controller.isUnlocking)
                     }
                 }
                 Button("Cancel") { Task { await controller.close() } }
                     .buttonStyle(.borderless)
+                    .disabled(controller.isUnlocking)
             }
             .task(id: controller.credentialMode) {
                 await Task.yield()

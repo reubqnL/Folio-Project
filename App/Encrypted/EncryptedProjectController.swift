@@ -20,6 +20,7 @@ final class EncryptedProjectController {
     enum CredentialMode: Equatable { case passphrase, recoveryCode }
 
     var phase: Phase = .idle
+    var isUnlocking = false
     var credentialMode: CredentialMode = .passphrase
     var fileURL: URL?
     var project: RDMProjectPayload?
@@ -495,11 +496,10 @@ final class EncryptedProjectController {
     }
 
     func unlock() async {
-        guard phase == .opening else { return }
+        guard phase == .opening, !isUnlocking else { return }
         let mode = credentialMode
         let credential = mode == .passphrase ? passphrase : recoveryCode
         let remember = mode == .passphrase && rememberPassphrase
-        clearCredentials()
         await unlock(credential: credential, mode: mode, remember: remember)
     }
 
@@ -530,7 +530,9 @@ final class EncryptedProjectController {
     }
 
     private func unlock(credential: String, mode: CredentialMode, remember: Bool) async {
-        guard phase == .opening, let fileURL else { return }
+        guard phase == .opening, let fileURL, !isUnlocking else { return }
+        isUnlocking = true
+        defer { isUnlocking = false }
         do {
             let opened: RDMProjectSession
             switch mode {
@@ -539,6 +541,7 @@ final class EncryptedProjectController {
             }
             session = opened
             project = try await opened.currentProject()
+            clearCredentials()
             phase = .unlocked
             notice = "Unlocked in memory. Unsaved drafts and the derived search index persist only in encrypted local storage; no plaintext project bytes are written."
             searchHits = []

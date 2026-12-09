@@ -3,17 +3,26 @@ import SwiftUI
 struct LauncherView: View {
     @Bindable var session: WorkspaceSession
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var logoRotates = false
+    @State private var logoBreathes = false
 
     var body: some View {
         VStack(spacing: 26) {
             Spacer(minLength: 24)
             ZStack {
                 Circle()
-                    .fill(RadialGradient(
-                        colors: [FolioStyle.gold.opacity(0.18), .clear],
-                        center: .center, startRadius: 8, endRadius: 82
-                    ))
+                    .fill(AngularGradient(colors: [
+                        FolioStyle.gold.opacity(0.9), .orange, .pink.opacity(0.85),
+                        .purple.opacity(0.8), .cyan.opacity(0.8), FolioStyle.gold.opacity(0.9)
+                    ], center: .center))
                     .frame(width: 164, height: 164)
+                    .blur(radius: logoBreathes ? 29 : 20)
+                    .opacity(logoBreathes ? 0.42 : 0.22)
+                    .scaleEffect(logoBreathes ? 1.07 : 0.94)
+                    .rotationEffect(.degrees(logoRotates ? 360 : 0))
+                    .animation(.linear(duration: 36).repeatForever(autoreverses: false), value: logoRotates)
+                    .animation(.easeInOut(duration: 7).repeatForever(autoreverses: true), value: logoBreathes)
                 Image("FolioLogo")
                     .resizable()
                     .scaledToFit()
@@ -44,8 +53,8 @@ struct LauncherView: View {
                     badge: "Plain local projects", enabled: true
                 ) { session.destination = .notes }
                 moduleCard(
-                    title: "Encrypted .rdm", symbol: "lock.doc",
-                    subtitle: "Authenticated encrypted projects with local working drafts.",
+                    title: "Encrypted projects", symbol: "lock.doc",
+                    subtitle: "Experimental encrypted project files (.rdm) with local working drafts.",
                     badge: "Experimental", enabled: true
                 ) {
                     if session.project == nil { session.openEncryptedWorkspace() }
@@ -69,6 +78,11 @@ struct LauncherView: View {
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding(36)
+        .onAppear {
+            guard !reduceMotion else { return }
+            logoRotates = true
+            logoBreathes = true
+        }
     }
 
     private func moduleCard(

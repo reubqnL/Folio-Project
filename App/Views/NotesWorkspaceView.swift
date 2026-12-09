@@ -52,9 +52,11 @@ struct NotesWorkspaceView: View {
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button { session.destination = .launcher } label: {
-                    Label("Launcher", systemImage: "square.grid.2x2")
+                    Label("Home", systemImage: "house")
                 }
-                .help("Return to the Folio launcher")
+                .pointerHoverCursor()
+                .help("Return to the Folio home screen")
+                .accessibilityLabel("Home")
             }
             ToolbarItem(placement: .principal) {
                 // Same segmented Notes / Roadmap / Connections control as
