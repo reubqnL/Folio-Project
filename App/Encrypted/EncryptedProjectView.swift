@@ -3,6 +3,7 @@ import FolioCore
 
 struct EncryptedProjectView: View {
     @Bindable var controller: EncryptedProjectController
+    @FocusState private var isCredentialFocused: Bool
     let onBack: () -> Void
     let onImportCurrent: (() -> Void)?
     let copyIsPreparing: Bool
@@ -146,38 +147,48 @@ struct EncryptedProjectView: View {
     @ViewBuilder
     private var openView: some View {
         if controller.rdmChoices.isEmpty {
-            credentialCard(title: "Unlock encrypted project", subtitle: controller.fileURL?.lastPathComponent ?? "Choose a credential") {
+            credentialCard(title: "Unlock encrypted project", subtitle: controller.fileURL?.lastPathComponent ?? "Choose a credential", width: 560) {
                 if controller.credentialMode == .passphrase {
                     SecureField("Passphrase", text: $controller.passphrase)
                         .textFieldStyle(.roundedBorder)
+                        .focused($isCredentialFocused)
                     Toggle("Remember passphrase in this Mac’s locked Keychain", isOn: $controller.rememberPassphrase)
                         .toggleStyle(.checkbox)
-                    HStack {
+                    HStack(spacing: 16) {
                         Button("Use saved passphrase") { Task { await controller.useSavedPassphrase() } }
                             .buttonStyle(.link)
                         Button("Forget saved passphrase") { controller.forgetSavedPassphrase() }
                             .buttonStyle(.link)
-                        Spacer()
+                    }
+                    HStack {
                         Button("Use recovery code instead") { controller.useRecoveryCode() }
+                        Spacer()
                         Button("Unlock") { Task { await controller.unlock() } }
                             .buttonStyle(.borderedProminent)
+                            .keyboardShortcut(.defaultAction)
                             .disabled(controller.passphrase.isEmpty)
                     }
                 } else {
                     TextField("Recovery code", text: $controller.recoveryCode)
                         .textFieldStyle(.roundedBorder)
                         .font(.system(.body, design: .monospaced))
+                        .focused($isCredentialFocused)
                     HStack {
                         Button("Use passphrase instead") { controller.usePassphrase() }
                             .buttonStyle(.link)
                         Spacer()
                         Button("Recover and unlock") { Task { await controller.unlock() } }
                             .buttonStyle(.borderedProminent)
+                            .keyboardShortcut(.defaultAction)
                             .disabled(controller.recoveryCode.isEmpty)
                     }
                 }
                 Button("Cancel") { Task { await controller.close() } }
                     .buttonStyle(.borderless)
+            }
+            .task(id: controller.credentialMode) {
+                await Task.yield()
+                isCredentialFocused = true
             }
         } else {
             archiveChooser
@@ -341,16 +352,22 @@ struct EncryptedProjectView: View {
                     .keyboardShortcut(.defaultAction)
             }
             HStack(spacing: 0) {
-                List(controller.searchHits, selection: $controller.selectedNoteID) { hit in
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(hit.title.isEmpty ? hit.path : hit.title).font(.headline)
-                        Text(hit.path).font(.caption).foregroundStyle(.secondary)
-                        Text(hit.excerpt).font(.caption).lineLimit(2)
-                    }.tag(hit.id)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Matching notes").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    List(controller.searchHits, selection: $controller.selectedNoteID) { hit in
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(hit.title.isEmpty ? hit.path : hit.title).font(.headline)
+                            Text(hit.path).font(.caption).foregroundStyle(.secondary)
+                            Text(hit.excerpt).font(.caption).lineLimit(2)
+                        }.tag(hit.id)
+                    }
+                    .frame(minWidth: 270)
                 }
-                .frame(minWidth: 270)
                 Divider()
-                notePreview
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Selected note preview").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    notePreview
+                }
             }
             Text("Draft text is stored only in the encrypted local working copy until you approve a checkpoint. Keychain storage and Mac runtime validation remain separate gates.")
                 .font(.caption).foregroundStyle(.secondary)
@@ -405,13 +422,14 @@ struct EncryptedProjectView: View {
     }
 
     private func credentialCard<Content: View>(title: String, subtitle: String,
+                                               width: CGFloat = 520,
                                                @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(title).font(.title2.weight(.semibold))
             Text(subtitle).font(.callout).foregroundStyle(.secondary)
             content()
         }
-        .padding(26).frame(width: 520).background(FolioStyle.editor)
+        .padding(26).frame(width: width).background(FolioStyle.editor)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white.opacity(0.12)))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
