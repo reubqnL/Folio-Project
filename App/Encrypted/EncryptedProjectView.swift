@@ -137,10 +137,13 @@ struct EncryptedProjectView: View {
             }
             SecureField("Passphrase", text: $controller.passphrase)
                 .textFieldStyle(.roundedBorder)
+                .textContentType(.newPassword)
             SecureField("Confirm passphrase", text: $controller.confirmation)
                 .textFieldStyle(.roundedBorder)
+                .textContentType(.newPassword)
             Toggle("Save passphrase in this Mac’s Keychain", isOn: $controller.rememberPassphrase)
                 .toggleStyle(.checkbox)
+                .pointerHoverCursor()
                 .help("When selected, Folio saves this passphrase for this exact file location. This is optional convenience storage; recovery codes are never saved.")
             Text("This is optional convenience storage bound to this exact file path. Recovery codes are never stored there.")
                 .font(.caption).foregroundStyle(.secondary)
@@ -161,26 +164,31 @@ struct EncryptedProjectView: View {
                 if controller.credentialMode == .passphrase {
                     SecureField("Passphrase", text: $controller.passphrase)
                         .textFieldStyle(.roundedBorder)
+                        .textContentType(.password)
                         .focused($isCredentialFocused)
                         .disabled(controller.isUnlocking)
                     Toggle("Save passphrase in this Mac’s Keychain", isOn: $controller.rememberPassphrase)
                         .toggleStyle(.checkbox)
                         .help("When selected, Folio saves this passphrase for this exact file location.")
+                        .pointerHoverCursor(enabled: !controller.isUnlocking)
                         .disabled(controller.isUnlocking)
                     HStack(spacing: 18) {
                         Button("Use saved passphrase") { Task { await controller.useSavedPassphrase() } }
                             .buttonStyle(.borderless)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(FolioStyle.gold)
+                            .pointerHoverCursor(enabled: !controller.isUnlocking)
                             .disabled(controller.isUnlocking)
                         Button("Forget saved passphrase") { controller.forgetSavedPassphrase() }
                             .buttonStyle(.borderless)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(FolioStyle.gold)
+                            .pointerHoverCursor(enabled: !controller.isUnlocking)
                             .disabled(controller.isUnlocking)
                     }
                     HStack {
                         Button("Use recovery code instead") { controller.useRecoveryCode() }
                             .buttonStyle(.borderless)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(FolioStyle.gold)
+                            .pointerHoverCursor(enabled: !controller.isUnlocking)
                             .disabled(controller.isUnlocking)
                         Spacer()
                         Button {
@@ -193,6 +201,7 @@ struct EncryptedProjectView: View {
                             .frame(minWidth: 96)
                         }
                         .buttonStyle(.borderedProminent)
+                        .pointerHoverCursor(enabled: !controller.isUnlocking)
                         .keyboardShortcut(.defaultAction)
                         .disabled(controller.passphrase.isEmpty || controller.isUnlocking)
                     }
@@ -205,7 +214,8 @@ struct EncryptedProjectView: View {
                     HStack {
                         Button("Use passphrase instead") { controller.usePassphrase() }
                             .buttonStyle(.borderless)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(FolioStyle.gold)
+                            .pointerHoverCursor(enabled: !controller.isUnlocking)
                             .disabled(controller.isUnlocking)
                         Spacer()
                         Button {
@@ -218,6 +228,7 @@ struct EncryptedProjectView: View {
                             .frame(minWidth: 136)
                         }
                         .buttonStyle(.borderedProminent)
+                        .pointerHoverCursor(enabled: !controller.isUnlocking)
                         .keyboardShortcut(.defaultAction)
                         .disabled(controller.recoveryCode.isEmpty || controller.isUnlocking)
                     }
