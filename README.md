@@ -1,6 +1,6 @@
-# <img src="assets/folio-app-icon.png" alt="The Folio icon: a sleek F with a vibrant yellow feather" width="72" align="top"> Folio is an AI-driven application
+# <img src="assets/folio-app-icon.png" alt="The Folio icon: a sleek F with a vibrant yellow feather" width="72" align="top">Folio is a developing project
 
-**The new 2-in-1 AI-driven Personal Project Management & Integrated Development Environment application.**
+**The new 2-in-1 Personal Project Management & Integrated Development Environment application. _Code is AI-Assisted_**
 
 Folio combines a local-first Markdown knowledge workspace (**FolioNotes**) with an
 integrated development environment (**FolioDev**) in one native macOS application.
