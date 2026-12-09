@@ -1,4 +1,4 @@
-# <img src="assets/folio-app-icon.png" alt="The Folio icon: a sleek F with a vibrant yellow feather" width="72" align="top">Folio is a developing project
+# <img src="assets/folio-readme-icon-rounded.png" alt="The Folio icon: a sleek F with a vibrant yellow feather" width="72" align="top">Folio is a developing project
 
 **The new 2-in-1 Personal Project Management & Integrated Development Environment application. _Code is AI-Assisted_**
 
