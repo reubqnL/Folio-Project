@@ -169,6 +169,10 @@ struct EncryptedProjectView: View {
     private var openView: some View {
         if controller.rdmChoices.isEmpty {
             credentialCard(title: "Unlock encrypted project", subtitle: controller.fileURL?.lastPathComponent ?? "Choose a credential", width: 560) {
+                if let notice = controller.notice {
+                    Text(notice).font(.caption).foregroundStyle(FolioStyle.gold)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if controller.credentialMode == .passphrase {
                     SecureField("Passphrase", text: $controller.passphrase)
                         .textFieldStyle(.roundedBorder)
@@ -252,10 +256,6 @@ struct EncryptedProjectView: View {
                         .disabled(controller.recoveryCode.isEmpty || controller.isUnlocking)
                     }
                 }
-            }
-            .task(id: controller.credentialMode) {
-                await Task.yield()
-                isCredentialFocused = true
             }
         } else {
             archiveChooser

@@ -529,8 +529,14 @@ final class EncryptedProjectController {
             errorMessage = "Choose an encrypted project before forgetting a saved passphrase."
             return
         }
-        do { try EncryptedPassphraseKeychain.remove(for: fileURL); notice = "The optional saved passphrase was removed from this Mac." }
-        catch { errorMessage = error.localizedDescription }
+        do {
+            let removed = try EncryptedPassphraseKeychain.remove(for: fileURL)
+            notice = removed
+                ? "The saved passphrase was removed from this Mac."
+                : "No saved passphrase was found for this file location."
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     private func unlock(credential: String, mode: CredentialMode, remember: Bool) async {

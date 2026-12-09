@@ -100,17 +100,20 @@ enum EncryptedPassphraseKeychain {
         return nil
     }
 
-    static func remove(for fileURL: URL) throws {
-        var refusal: Failure = .unavailable
+    /// Removes the item from both stores if present. A miss in the first
+    /// keychain is not success: older development builds may have saved into
+    /// the file-based keychain after the data-protection keychain refused.
+    @discardableResult
+    static func remove(for fileURL: URL) throws -> Bool {
+        var removed = false
         for dataProtection in [true, false] {
             do {
-                try remove(for: fileURL, dataProtection: dataProtection)
-                return
+                removed = try remove(for: fileURL, dataProtection: dataProtection) || removed
             } catch let failure as Failure where dataProtection && failure.isDataProtectionRefusal {
-                refusal = failure
+                continue
             }
         }
-        throw refusal
+        return removed
     }
 
     private static func save(_ value: Data, for fileURL: URL, dataProtection: Bool) throws {
@@ -146,11 +149,11 @@ enum EncryptedPassphraseKeychain {
         return value
     }
 
-    private static func remove(for fileURL: URL, dataProtection: Bool) throws {
+    private static func remove(for fileURL: URL, dataProtection: Bool) throws -> Bool {
         let status = SecItemDelete(baseQuery(for: fileURL, dataProtection: dataProtection) as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else {
-            throw Failure.operation(Int32(status))
-        }
+        if status == errSecSuccess { return true }
+        if status == errSecItemNotFound { return false }
+        throw Failure.operation(Int32(status))
     }
 
     private static func baseQuery(for fileURL: URL, dataProtection: Bool) -> [String: Any] {
@@ -182,6 +185,6 @@ enum EncryptedPassphraseKeychain {
     #else
     static func save(_ passphrase: String, for fileURL: URL) throws { throw Failure.unavailable }
     static func load(for fileURL: URL) throws -> String? { throw Failure.unavailable }
-    static func remove(for fileURL: URL) throws { throw Failure.unavailable }
+    static func remove(for fileURL: URL) throws -> Bool { throw Failure.unavailable }
     #endif
 }
