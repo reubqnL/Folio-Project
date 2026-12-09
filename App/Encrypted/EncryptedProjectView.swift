@@ -1,7 +1,9 @@
 import SwiftUI
+import FolioCore
 
 struct EncryptedProjectView: View {
     @Bindable var controller: EncryptedProjectController
+    @FocusState private var isCredentialFocused: Bool
     let onBack: () -> Void
     let onImportCurrent: (() -> Void)?
     let copyIsPreparing: Bool
@@ -30,7 +32,15 @@ struct EncryptedProjectView: View {
             Divider()
             content
         }
-        .background(FolioStyle.canvas)
+        .background {
+            FolioStyle.canvas
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    if controller.phase == .opening {
+                        isCredentialFocused = false
+                    }
+                }
+        }
         .alert("Encrypted project", isPresented: Binding(
             get: { controller.errorMessage != nil },
             set: { if !$0 { controller.errorMessage = nil } }
@@ -43,12 +53,21 @@ struct EncryptedProjectView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Button(action: onBack) { Label("Back", systemImage: "chevron.left") }
-                .buttonStyle(.borderless)
+            Button(action: onBack) {
+                Label("Back", systemImage: "chevron.left")
+                    .font(.callout)
+                    .foregroundStyle(FolioStyle.gold)
+                    .frame(minWidth: 72, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .pointerHoverCursor()
+            .help("Go back to the Folio home screen")
+            .disabled(controller.isUnlocking)
             Image(systemName: "lock.doc.fill").foregroundStyle(FolioStyle.gold)
             VStack(alignment: .leading, spacing: 2) {
                 Text(controller.displayName).font(.headline)
-                Text("Encrypted .rdm project · development boundary")
+                Text("Encrypted project file (.rdm) · experimental")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
@@ -77,8 +96,8 @@ struct EncryptedProjectView: View {
             Spacer()
             Image(systemName: "lock.doc").font(.system(size: 48)).foregroundStyle(FolioStyle.gold)
             Text("Encrypted projects").font(.largeTitle.weight(.semibold))
-            Text("Open or create an authenticated .rdm project. Its working search index is memory-resident with an encrypted local cache; it is never connected to the plain-vault search cache.")
-                .foregroundStyle(.secondary).frame(maxWidth: 620, alignment: .leading)
+            Text("Folio stores an encrypted project in a single .rdm file. Its encrypted drafts and search cache live in a hidden .folio folder beside that file. Choose the containing folder so Folio can access both. The .rdm extension is simply Folio’s encrypted-project file type.")
+                .foregroundStyle(.secondary).frame(maxWidth: 620, alignment: .leading).fixedSize(horizontal: false, vertical: true)
             if copyIsPreparing {
                 VStack(alignment: .leading, spacing: 9) {
                     ProgressView(value: copyTotal > 0 ? Double(copyCompleted) : nil,
@@ -97,7 +116,7 @@ struct EncryptedProjectView: View {
                 HStack(spacing: 12) {
                     Button("Create encrypted project…") { controller.chooseToCreate() }
                         .buttonStyle(.borderedProminent)
-                    Button("Open .rdm project…") { controller.chooseToOpen() }
+                    Button("Open encrypted project…") { controller.chooseToOpen() }
                         .buttonStyle(.bordered)
                     if let onImportCurrent {
                         Button("Encrypt current project as a copy…", action: onImportCurrent)
@@ -116,12 +135,24 @@ struct EncryptedProjectView: View {
         credentialCard(title: "Create encrypted project", subtitle: "The passphrase unlocks this .rdm file. It is not saved by Folio.") {
             TextField("Project name", text: $controller.projectName)
                 .textFieldStyle(.roundedBorder)
+            if let folder = controller.chosenFolder {
+                // Names the exact folder and file rather than leaving the user
+                // to infer it, since the file is written beside a hidden
+                // working folder that Folio also creates.
+                Text("Creates “\(controller.plannedArchiveName)” in \(folder.path), with its encrypted working copy in a .folio folder beside it.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             SecureField("Passphrase", text: $controller.passphrase)
                 .textFieldStyle(.roundedBorder)
+                .textContentType(.newPassword)
             SecureField("Confirm passphrase", text: $controller.confirmation)
                 .textFieldStyle(.roundedBorder)
-            Toggle("Remember passphrase in this Mac’s locked Keychain", isOn: $controller.rememberPassphrase)
+                .textContentType(.newPassword)
+            Toggle("Save passphrase in this Mac’s Keychain", isOn: $controller.rememberPassphrase)
                 .toggleStyle(.checkbox)
+                .pointerHoverCursor()
+                .help("When selected, Folio saves this passphrase for this exact file location. This is optional convenience storage; recovery codes are never saved.")
             Text("This is optional convenience storage bound to this exact file path. Recovery codes are never stored there.")
                 .font(.caption).foregroundStyle(.secondary)
             HStack {
@@ -134,40 +165,152 @@ struct EncryptedProjectView: View {
         }
     }
 
+    @ViewBuilder
     private var openView: some View {
-        credentialCard(title: "Unlock encrypted project", subtitle: controller.fileURL?.lastPathComponent ?? "Choose a credential") {
-            if controller.credentialMode == .passphrase {
-                SecureField("Passphrase", text: $controller.passphrase)
-                    .textFieldStyle(.roundedBorder)
-                Toggle("Remember passphrase in this Mac’s locked Keychain", isOn: $controller.rememberPassphrase)
-                    .toggleStyle(.checkbox)
-                HStack {
-                    Button("Use saved passphrase") { Task { await controller.useSavedPassphrase() } }
-                        .buttonStyle(.link)
-                    Button("Forget saved passphrase") { controller.forgetSavedPassphrase() }
-                        .buttonStyle(.link)
-                    Spacer()
-                    Button("Use recovery code instead") { controller.useRecoveryCode() }
-                    Button("Unlock") { Task { await controller.unlock() } }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(controller.passphrase.isEmpty)
+        if controller.rdmChoices.isEmpty {
+            credentialCard(
+                title: "Unlock encrypted project",
+                subtitle: controller.fileURL?.lastPathComponent ?? "Choose a credential",
+                width: 560,
+                onBackgroundTap: { isCredentialFocused = false }
+            ) {
+                if let notice = controller.notice {
+                    Text(notice).font(.caption).foregroundStyle(FolioStyle.gold)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .onTapGesture { isCredentialFocused = false }
                 }
-            } else {
-                TextField("Recovery code", text: $controller.recoveryCode)
-                    .textFieldStyle(.roundedBorder)
-                    .font(.system(.body, design: .monospaced))
-                HStack {
-                    Button("Use passphrase instead") { controller.usePassphrase() }
-                        .buttonStyle(.link)
-                    Spacer()
-                    Button("Recover and unlock") { Task { await controller.unlock() } }
+                if controller.credentialMode == .passphrase {
+                    SecureField("Passphrase", text: $controller.passphrase)
+                        .textFieldStyle(.roundedBorder)
+                        .textContentType(.password)
+                        .focused($isCredentialFocused)
+                        .disabled(controller.isUnlocking)
+                    Toggle("Save passphrase in this Mac’s Keychain", isOn: $controller.rememberPassphrase)
+                        .toggleStyle(.checkbox)
+                        .help("When selected, Folio saves this passphrase for this exact file location.")
+                        .pointerHoverCursor(enabled: !controller.isUnlocking)
+                        .disabled(controller.isUnlocking)
+                        .onChange(of: controller.rememberPassphrase) { isCredentialFocused = false }
+                    HStack(spacing: 18) {
+                        Button("Use saved passphrase") {
+                            isCredentialFocused = false
+                            Task { await controller.useSavedPassphrase() }
+                        }
+                            .buttonStyle(.borderless)
+                            .foregroundStyle(FolioStyle.gold)
+                            .pointerHoverCursor(enabled: !controller.isUnlocking)
+                            .disabled(controller.isUnlocking)
+                        Button("Forget saved passphrase") {
+                            isCredentialFocused = false
+                            controller.forgetSavedPassphrase()
+                        }
+                            .buttonStyle(.borderless)
+                            .foregroundStyle(FolioStyle.gold)
+                            .pointerHoverCursor(enabled: !controller.isUnlocking)
+                            .disabled(controller.isUnlocking)
+                    }
+                    .onTapGesture { isCredentialFocused = false }
+                    HStack {
+                        Button("Use recovery code instead") {
+                            isCredentialFocused = false
+                            controller.useRecoveryCode()
+                        }
+                            .buttonStyle(.borderless)
+                            .foregroundStyle(FolioStyle.gold)
+                            .pointerHoverCursor(enabled: !controller.isUnlocking)
+                            .disabled(controller.isUnlocking)
+                        Spacer()
+                        Button {
+                            isCredentialFocused = false
+                            Task { await controller.unlock() }
+                        } label: {
+                            HStack(spacing: 8) {
+                                if controller.isUnlocking { ProgressView().controlSize(.small) }
+                                Text(controller.isUnlocking ? "Unlocking…" : "Unlock")
+                            }
+                            .frame(minWidth: 96)
+                        }
                         .buttonStyle(.borderedProminent)
-                        .disabled(controller.recoveryCode.isEmpty)
+                        .pointerHoverCursor(enabled: !controller.isUnlocking)
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(controller.passphrase.isEmpty || controller.isUnlocking)
+                    }
+                    .onTapGesture { isCredentialFocused = false }
+                } else {
+                    TextField("Recovery code", text: $controller.recoveryCode)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.system(.body, design: .monospaced))
+                        .focused($isCredentialFocused)
+                        .disabled(controller.isUnlocking)
+                    HStack {
+                        Button("Use passphrase instead") {
+                            isCredentialFocused = false
+                            controller.usePassphrase()
+                        }
+                            .buttonStyle(.borderless)
+                            .foregroundStyle(FolioStyle.gold)
+                            .pointerHoverCursor(enabled: !controller.isUnlocking)
+                            .disabled(controller.isUnlocking)
+                        Spacer()
+                        Button {
+                            isCredentialFocused = false
+                            Task { await controller.unlock() }
+                        } label: {
+                            HStack(spacing: 8) {
+                                if controller.isUnlocking { ProgressView().controlSize(.small) }
+                                Text(controller.isUnlocking ? "Recovering…" : "Recover and unlock")
+                            }
+                            .frame(minWidth: 136)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .pointerHoverCursor(enabled: !controller.isUnlocking)
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(controller.recoveryCode.isEmpty || controller.isUnlocking)
+                    }
+                    .onTapGesture { isCredentialFocused = false }
+                }
+            }
+            .task(id: controller.credentialMode) {
+                await Task.yield()
+                isCredentialFocused = true
+            }
+        } else {
+            archiveChooser
+        }
+    }
+
+    /// Shown when the chosen folder holds more than one `.rdm`.
+    ///
+    /// Folio asks for a folder rather than a file because a project needs its
+    /// neighbouring working folder, and a folder can hold several projects. It
+    /// asks which one instead of picking for the user.
+    private var archiveChooser: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Which encrypted project?").font(.title2.weight(.semibold))
+            Text("This folder holds more than one .rdm file. Choose the one to unlock.")
+                .font(.callout).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(controller.rdmChoices, id: \.self) { url in
+                    Button {
+                        controller.selectArchive(url)
+                    } label: {
+                        HStack {
+                            Image(systemName: "lock.doc")
+                            Text(url.lastPathComponent)
+                            Spacer()
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.bordered)
                 }
             }
             Button("Cancel") { Task { await controller.close() } }
                 .buttonStyle(.borderless)
         }
+        .padding(26).frame(width: 520).background(FolioStyle.editor)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white.opacity(0.12)))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var recoveryReview: some View {
@@ -177,6 +320,10 @@ struct EncryptedProjectView: View {
                 .font(.title2.weight(.semibold)).foregroundStyle(FolioStyle.gold)
             Text("Folio will not save this code, put it in the archive, or copy it automatically. If you lose both the passphrase and this code, the project cannot be opened.")
                 .foregroundStyle(.secondary)
+            if let notice = controller.notice {
+                Text(notice).font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Text(controller.pendingRecoveryCode ?? "Unavailable")
                 .font(.system(.body, design: .monospaced))
                 .textSelection(.enabled)
@@ -192,6 +339,71 @@ struct EncryptedProjectView: View {
             Spacer()
         }
         .padding(32).frame(maxWidth: 700, maxHeight: .infinity, alignment: .center)
+    }
+
+    /// The drafts the encrypted working copy is holding that are not the one
+    /// open in the editor.
+    ///
+    /// Without this the store's other drafts were unreachable: Folio said more
+    /// were preserved and offered no way to see, open or discard them, and
+    /// because discarding removes a draft from the store, the only way to reach
+    /// an older one was to destroy the newer ones first.
+    private var preservedDraftsCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Label("Preserved drafts (\(controller.preservedDrafts.count))", systemImage: "doc.on.doc")
+                    .font(.callout.weight(.semibold))
+                Spacer()
+            }
+            Text("Unsaved drafts held in the encrypted local working copy. The editor shows one at a time; open another to switch to it. Each joins the project only when you approve a checkpoint.")
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(controller.preservedDraftsNewestFirst) { draft in
+                HStack(alignment: .top, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(draft.path).font(.callout.weight(.medium))
+                            .lineLimit(1).truncationMode(.middle)
+                        Text(preservedDraftSummary(draft))
+                            .font(.caption2).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 8)
+                    if draft.id == controller.openDraftID {
+                        // Shown so the list is the complete set, but it is
+                        // already open: there is nothing to switch to and
+                        // discarding it is what Discard in the editor does.
+                        Label("In editor", systemImage: "pencil")
+                            .font(.caption2).foregroundStyle(FolioStyle.gold)
+                    } else {
+                        Button("Open") { controller.openPreservedDraft(draft.id) }
+                            .disabled(controller.draftSwitchBlockedReason != nil)
+                        // Removing a draft is a write to the working store, and
+                        // the store refuses writes until inconsistent copies
+                        // are reviewed. Disable rather than fail with an error.
+                        Button("Discard") { Task { await controller.discardPreservedDraft(draft.id) } }
+                            .disabled(controller.needsWorkingReview)
+                    }
+                }
+                .padding(10)
+                .background(FolioStyle.editor)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(.white.opacity(0.08)))
+            }
+            if let reason = controller.draftSwitchBlockedReason {
+                Text(reason)
+                    .font(.caption).foregroundStyle(FolioStyle.gold)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(14)
+        .background(Color.white.opacity(0.03))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(.white.opacity(0.1)))
+    }
+
+    private func preservedDraftSummary(_ draft: RDMWorkingDraft) -> String {
+        let characters = draft.markdown.count
+        let saved = Date(timeIntervalSince1970: Double(draft.updatedAt) / 1000)
+        return "\(characters) character(s) · last written \(saved.formatted(date: .abbreviated, time: .shortened))"
     }
 
     private var unlockedView: some View {
@@ -216,24 +428,34 @@ struct EncryptedProjectView: View {
                 Button("Review local working copies") { Task { await controller.resolveWorkingStateNow() } }
                     .buttonStyle(.bordered)
             }
+            if !controller.draftsPendingReview.isEmpty {
+                preservedDraftsCard
+            }
             HStack {
                 TextField("Search encrypted notes in memory", text: $controller.query)
                     .textFieldStyle(.roundedBorder)
                     .onSubmit { Task { await controller.search() } }
                 Button("Search") { Task { await controller.search() } }
                     .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
             }
             HStack(spacing: 0) {
-                List(controller.searchHits, selection: $controller.selectedNoteID) { hit in
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(hit.title.isEmpty ? hit.path : hit.title).font(.headline)
-                        Text(hit.path).font(.caption).foregroundStyle(.secondary)
-                        Text(hit.excerpt).font(.caption).lineLimit(2)
-                    }.tag(hit.id)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Matching notes").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    List(controller.searchHits, selection: $controller.selectedNoteID) { hit in
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(hit.title.isEmpty ? hit.path : hit.title).font(.headline)
+                            Text(hit.path).font(.caption).foregroundStyle(.secondary)
+                            Text(hit.excerpt).font(.caption).lineLimit(2)
+                        }.tag(hit.id)
+                    }
+                    .frame(minWidth: 270)
                 }
-                .frame(minWidth: 270)
                 Divider()
-                notePreview
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Selected note preview").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    notePreview
+                }
             }
             Text("Draft text is stored only in the encrypted local working copy until you approve a checkpoint. Keychain storage and Mac runtime validation remain separate gates.")
                 .font(.caption).foregroundStyle(.secondary)
@@ -288,13 +510,23 @@ struct EncryptedProjectView: View {
     }
 
     private func credentialCard<Content: View>(title: String, subtitle: String,
+                                               width: CGFloat = 520,
+                                               onBackgroundTap: (() -> Void)? = nil,
                                                @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(title).font(.title2.weight(.semibold))
+                .onTapGesture { onBackgroundTap?() }
             Text(subtitle).font(.callout).foregroundStyle(.secondary)
+                .onTapGesture { onBackgroundTap?() }
             content()
         }
-        .padding(26).frame(width: 520).background(FolioStyle.editor)
+        .padding(26).frame(width: width)
+        .background {
+            RoundedRectangle(cornerRadius: 12)
+                .fill(FolioStyle.editor)
+                .contentShape(Rectangle())
+                .onTapGesture { onBackgroundTap?() }
+        }
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white.opacity(0.12)))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
