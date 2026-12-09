@@ -32,7 +32,15 @@ struct EncryptedProjectView: View {
             Divider()
             content
         }
-        .background(FolioStyle.canvas)
+        .background {
+            FolioStyle.canvas
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    if controller.phase == .opening {
+                        isCredentialFocused = false
+                    }
+                }
+        }
         .alert("Encrypted project", isPresented: Binding(
             get: { controller.errorMessage != nil },
             set: { if !$0 { controller.errorMessage = nil } }
@@ -173,25 +181,35 @@ struct EncryptedProjectView: View {
                         .pointerHoverCursor(enabled: !controller.isUnlocking)
                         .disabled(controller.isUnlocking)
                     HStack(spacing: 18) {
-                        Button("Use saved passphrase") { Task { await controller.useSavedPassphrase() } }
+                        Button("Use saved passphrase") {
+                            isCredentialFocused = false
+                            Task { await controller.useSavedPassphrase() }
+                        }
                             .buttonStyle(.borderless)
                             .foregroundStyle(FolioStyle.gold)
                             .pointerHoverCursor(enabled: !controller.isUnlocking)
                             .disabled(controller.isUnlocking)
-                        Button("Forget saved passphrase") { controller.forgetSavedPassphrase() }
+                        Button("Forget saved passphrase") {
+                            isCredentialFocused = false
+                            controller.forgetSavedPassphrase()
+                        }
                             .buttonStyle(.borderless)
                             .foregroundStyle(FolioStyle.gold)
                             .pointerHoverCursor(enabled: !controller.isUnlocking)
                             .disabled(controller.isUnlocking)
                     }
                     HStack {
-                        Button("Use recovery code instead") { controller.useRecoveryCode() }
+                        Button("Use recovery code instead") {
+                            isCredentialFocused = false
+                            controller.useRecoveryCode()
+                        }
                             .buttonStyle(.borderless)
                             .foregroundStyle(FolioStyle.gold)
                             .pointerHoverCursor(enabled: !controller.isUnlocking)
                             .disabled(controller.isUnlocking)
                         Spacer()
                         Button {
+                            isCredentialFocused = false
                             Task { await controller.unlock() }
                         } label: {
                             HStack(spacing: 8) {
@@ -219,6 +237,7 @@ struct EncryptedProjectView: View {
                             .disabled(controller.isUnlocking)
                         Spacer()
                         Button {
+                            isCredentialFocused = false
                             Task { await controller.unlock() }
                         } label: {
                             HStack(spacing: 8) {
