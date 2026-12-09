@@ -168,10 +168,16 @@ struct EncryptedProjectView: View {
     @ViewBuilder
     private var openView: some View {
         if controller.rdmChoices.isEmpty {
-            credentialCard(title: "Unlock encrypted project", subtitle: controller.fileURL?.lastPathComponent ?? "Choose a credential", width: 560) {
+            credentialCard(
+                title: "Unlock encrypted project",
+                subtitle: controller.fileURL?.lastPathComponent ?? "Choose a credential",
+                width: 560,
+                onBackgroundTap: { isCredentialFocused = false }
+            ) {
                 if let notice = controller.notice {
                     Text(notice).font(.caption).foregroundStyle(FolioStyle.gold)
                         .fixedSize(horizontal: false, vertical: true)
+                        .onTapGesture { isCredentialFocused = false }
                 }
                 if controller.credentialMode == .passphrase {
                     SecureField("Passphrase", text: $controller.passphrase)
@@ -184,6 +190,7 @@ struct EncryptedProjectView: View {
                         .help("When selected, Folio saves this passphrase for this exact file location.")
                         .pointerHoverCursor(enabled: !controller.isUnlocking)
                         .disabled(controller.isUnlocking)
+                        .onChange(of: controller.rememberPassphrase) { isCredentialFocused = false }
                     HStack(spacing: 18) {
                         Button("Use saved passphrase") {
                             isCredentialFocused = false
@@ -202,6 +209,7 @@ struct EncryptedProjectView: View {
                             .pointerHoverCursor(enabled: !controller.isUnlocking)
                             .disabled(controller.isUnlocking)
                     }
+                    .onTapGesture { isCredentialFocused = false }
                     HStack {
                         Button("Use recovery code instead") {
                             isCredentialFocused = false
@@ -227,6 +235,7 @@ struct EncryptedProjectView: View {
                         .keyboardShortcut(.defaultAction)
                         .disabled(controller.passphrase.isEmpty || controller.isUnlocking)
                     }
+                    .onTapGesture { isCredentialFocused = false }
                 } else {
                     TextField("Recovery code", text: $controller.recoveryCode)
                         .textFieldStyle(.roundedBorder)
@@ -234,7 +243,10 @@ struct EncryptedProjectView: View {
                         .focused($isCredentialFocused)
                         .disabled(controller.isUnlocking)
                     HStack {
-                        Button("Use passphrase instead") { controller.usePassphrase() }
+                        Button("Use passphrase instead") {
+                            isCredentialFocused = false
+                            controller.usePassphrase()
+                        }
                             .buttonStyle(.borderless)
                             .foregroundStyle(FolioStyle.gold)
                             .pointerHoverCursor(enabled: !controller.isUnlocking)
@@ -255,7 +267,12 @@ struct EncryptedProjectView: View {
                         .keyboardShortcut(.defaultAction)
                         .disabled(controller.recoveryCode.isEmpty || controller.isUnlocking)
                     }
+                    .onTapGesture { isCredentialFocused = false }
                 }
+            }
+            .task(id: controller.credentialMode) {
+                await Task.yield()
+                isCredentialFocused = true
             }
         } else {
             archiveChooser
@@ -494,13 +511,22 @@ struct EncryptedProjectView: View {
 
     private func credentialCard<Content: View>(title: String, subtitle: String,
                                                width: CGFloat = 520,
+                                               onBackgroundTap: (() -> Void)? = nil,
                                                @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(title).font(.title2.weight(.semibold))
+                .onTapGesture { onBackgroundTap?() }
             Text(subtitle).font(.callout).foregroundStyle(.secondary)
+                .onTapGesture { onBackgroundTap?() }
             content()
         }
-        .padding(26).frame(width: width).background(FolioStyle.editor)
+        .padding(26).frame(width: width)
+        .background {
+            RoundedRectangle(cornerRadius: 12)
+                .fill(FolioStyle.editor)
+                .contentShape(Rectangle())
+                .onTapGesture { onBackgroundTap?() }
+        }
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white.opacity(0.12)))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
