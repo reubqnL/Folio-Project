@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/folio-readme-icon-rounded.png" alt="The Folio icon: a sleek F with a vibrant yellow feather" width="72">
+  <img src="assets/folio-readme-icon-rounded.png" alt="The Folio icon: a sleek F with a vibrant yellow feather" width="120">
 </p>
 
 **The new 2-in-1 Personal Project Management & Integrated Development Environment application. _Code is AI-Assisted_**
