@@ -338,6 +338,7 @@ struct EncryptedProjectView: View {
                     .onSubmit { Task { await controller.search() } }
                 Button("Search") { Task { await controller.search() } }
                     .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
             }
             HStack(spacing: 0) {
                 List(controller.searchHits, selection: $controller.selectedNoteID) { hit in
