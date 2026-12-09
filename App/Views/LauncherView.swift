@@ -27,6 +27,7 @@ struct LauncherView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 112, height: 112)
+                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                     .shadow(color: .black.opacity(0.3), radius: 14, y: 8)
             }
             .frame(width: 132, height: 132)
@@ -70,7 +71,7 @@ struct LauncherView: View {
             VStack(spacing: 6) {
                 Text("Native development build · Increment 09")
                     .font(.caption).foregroundStyle(FolioStyle.gold)
-                Text("Notes, planning, connections and reviewed capture are in development. Encrypted .rdm is an experimental preview with persistent local working drafts; native AI/speech execution and collaboration still need validation or implementation.")
+                Text("Notes, planning, connections and reviewed capture are in development. Encrypted projects are an experimental preview with persistent local working drafts; native AI/speech execution and collaboration still need validation or implementation.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: 24)

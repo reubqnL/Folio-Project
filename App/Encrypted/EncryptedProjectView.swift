@@ -48,6 +48,7 @@ struct EncryptedProjectView: View {
             Button(action: onBack) {
                 Label("Back", systemImage: "chevron.left")
                     .font(.callout)
+                    .foregroundStyle(FolioStyle.gold)
                     .frame(minWidth: 72, minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -138,8 +139,9 @@ struct EncryptedProjectView: View {
                 .textFieldStyle(.roundedBorder)
             SecureField("Confirm passphrase", text: $controller.confirmation)
                 .textFieldStyle(.roundedBorder)
-            Toggle("Remember passphrase in this Mac’s locked Keychain", isOn: $controller.rememberPassphrase)
+            Toggle("Save passphrase in this Mac’s Keychain", isOn: $controller.rememberPassphrase)
                 .toggleStyle(.checkbox)
+                .help("When selected, Folio saves this passphrase for this exact file location. This is optional convenience storage; recovery codes are never saved.")
             Text("This is optional convenience storage bound to this exact file path. Recovery codes are never stored there.")
                 .font(.caption).foregroundStyle(.secondary)
             HStack {
@@ -161,19 +163,24 @@ struct EncryptedProjectView: View {
                         .textFieldStyle(.roundedBorder)
                         .focused($isCredentialFocused)
                         .disabled(controller.isUnlocking)
-                    Toggle("Remember passphrase in this Mac’s locked Keychain", isOn: $controller.rememberPassphrase)
+                    Toggle("Save passphrase in this Mac’s Keychain", isOn: $controller.rememberPassphrase)
                         .toggleStyle(.checkbox)
+                        .help("When selected, Folio saves this passphrase for this exact file location.")
                         .disabled(controller.isUnlocking)
-                    HStack(spacing: 16) {
+                    HStack(spacing: 18) {
                         Button("Use saved passphrase") { Task { await controller.useSavedPassphrase() } }
-                            .buttonStyle(.link)
+                            .buttonStyle(.borderless)
+                            .foregroundStyle(.secondary)
                             .disabled(controller.isUnlocking)
                         Button("Forget saved passphrase") { controller.forgetSavedPassphrase() }
-                            .buttonStyle(.link)
+                            .buttonStyle(.borderless)
+                            .foregroundStyle(.secondary)
                             .disabled(controller.isUnlocking)
                     }
                     HStack {
                         Button("Use recovery code instead") { controller.useRecoveryCode() }
+                            .buttonStyle(.borderless)
+                            .foregroundStyle(.secondary)
                             .disabled(controller.isUnlocking)
                         Spacer()
                         Button {
@@ -197,7 +204,8 @@ struct EncryptedProjectView: View {
                         .disabled(controller.isUnlocking)
                     HStack {
                         Button("Use passphrase instead") { controller.usePassphrase() }
-                            .buttonStyle(.link)
+                            .buttonStyle(.borderless)
+                            .foregroundStyle(.secondary)
                             .disabled(controller.isUnlocking)
                         Spacer()
                         Button {
@@ -214,9 +222,6 @@ struct EncryptedProjectView: View {
                         .disabled(controller.recoveryCode.isEmpty || controller.isUnlocking)
                     }
                 }
-                Button("Cancel") { Task { await controller.close() } }
-                    .buttonStyle(.borderless)
-                    .disabled(controller.isUnlocking)
             }
             .task(id: controller.credentialMode) {
                 await Task.yield()
@@ -268,6 +273,10 @@ struct EncryptedProjectView: View {
                 .font(.title2.weight(.semibold)).foregroundStyle(FolioStyle.gold)
             Text("Folio will not save this code, put it in the archive, or copy it automatically. If you lose both the passphrase and this code, the project cannot be opened.")
                 .foregroundStyle(.secondary)
+            if let notice = controller.notice {
+                Text(notice).font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Text(controller.pendingRecoveryCode ?? "Unavailable")
                 .font(.system(.body, design: .monospaced))
                 .textSelection(.enabled)

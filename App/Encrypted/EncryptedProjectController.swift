@@ -486,8 +486,12 @@ final class EncryptedProjectController {
             phase = .recoveryReview
             notice = "The encrypted project is open, but keep the recovery code visible until you have stored it securely."
             if remember {
-                do { try EncryptedPassphraseKeychain.save(secret, for: destination) }
-                catch { notice = "Project created, but the optional Keychain save failed: \(error.localizedDescription)" }
+                do {
+                    try EncryptedPassphraseKeychain.save(secret, for: destination)
+                    notice = "Passphrase saved in this Mac’s Keychain. Keep the recovery code visible until you have stored it securely."
+                } catch {
+                    notice = "Passphrase was not saved to Keychain: \(error.localizedDescription). Keep the recovery code visible until you have stored it securely."
+                }
             }
         } catch {
             errorMessage = error.localizedDescription
@@ -548,8 +552,12 @@ final class EncryptedProjectController {
             selectedNoteID = project?.notes.first?.id
             await restoreLocalDrafts()
             if remember {
-                do { try EncryptedPassphraseKeychain.save(credential, for: fileURL) }
-                catch { notice = "Unlocked, but the optional Keychain save failed: \(error.localizedDescription)" }
+                do {
+                    try EncryptedPassphraseKeychain.save(credential, for: fileURL)
+                    notice = "Unlocked. Passphrase saved in this Mac’s Keychain for this file location."
+                } catch {
+                    notice = "Unlocked, but passphrase was not saved to Keychain: \(error.localizedDescription)"
+                }
             }
         } catch {
             errorMessage = error.localizedDescription
