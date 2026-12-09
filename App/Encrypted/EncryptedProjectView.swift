@@ -45,8 +45,17 @@ struct EncryptedProjectView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Button(action: onBack) { Label("Back", systemImage: "chevron.left") }
-                .buttonStyle(.borderless)
+            Button(action: onBack) {
+                Label("Home", systemImage: "house")
+                    .font(.callout.weight(.medium))
+                    .frame(minWidth: 76, minHeight: 44)
+                    .contentShape(RoundedRectangle(cornerRadius: 10))
+                    .background(Color.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.1)))
+            }
+            .buttonStyle(.plain)
+            .pointerHoverCursor()
+            .help("Return to the Folio home screen")
             Image(systemName: "lock.doc.fill").foregroundStyle(FolioStyle.gold)
             VStack(alignment: .leading, spacing: 2) {
                 Text(controller.displayName).font(.headline)

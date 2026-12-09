@@ -7,11 +7,22 @@ struct LauncherView: View {
     var body: some View {
         VStack(spacing: 26) {
             Spacer(minLength: 24)
-            Image("FolioLogo")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 104, height: 104)
-                .accessibilityLabel("Folio")
+            ZStack {
+                Circle()
+                    .fill(RadialGradient(
+                        colors: [FolioStyle.gold.opacity(0.18), .clear],
+                        center: .center, startRadius: 8, endRadius: 82
+                    ))
+                    .frame(width: 164, height: 164)
+                Image("FolioLogo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 112, height: 112)
+                    .shadow(color: .black.opacity(0.3), radius: 14, y: 8)
+            }
+            .frame(width: 132, height: 132)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Folio")
             VStack(spacing: 11) {
                 Text("A PLACE FOR WHAT COMES NEXT")
                     .font(.system(size: 10, weight: .semibold)).tracking(2)
@@ -87,6 +98,7 @@ struct LauncherView: View {
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
+        .pointerHoverCursor(enabled: enabled)
         .opacity(enabled ? 1 : 0.5)
         .accessibilityLabel(title)
         .accessibilityHint(enabled ? "Open FolioNotes and choose a local project folder" : "Unavailable in the initial release")
