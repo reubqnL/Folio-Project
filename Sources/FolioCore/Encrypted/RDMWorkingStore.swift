@@ -106,14 +106,15 @@ public actor RDMWorkingStore {
         }
     }
 
-    init(parent: URL, baseName: String, keys: RDMProjectKeys, limits: RDMWorkingLimits = .init()) throws {
+    init(parent: URL, baseName: String, keys: RDMProjectKeys, limits: RDMWorkingLimits = .init(),
+         testHooks: RDMTestHooks? = nil) throws {
         guard !baseName.isEmpty, baseName.utf8.count <= 255,
               baseName.rangeOfCharacter(from: CharacterSet(charactersIn: "/\\\0")) == nil,
               (1...1024).contains(limits.maximumDrafts),
               (1...64 * 1024 * 1024).contains(limits.maximumDraftMarkdownBytes),
               (1...128 * 1024 * 1024).contains(limits.maximumRecordBytes) else { throw RDMError.invalidContent }
         guard !keys.isLocked else { throw RDMError.locked }
-        let files = try VaultFileSystem(url: parent)
+        let files = try VaultFileSystem(url: parent, afterAtomicExchange: testHooks?.afterAtomicExchange)
         do {
             try files.directory(".folio")
             self.projectID = keys.projectID

@@ -33,8 +33,10 @@ final class VaultFileSystem: @unchecked Sendable {
     private var root: Int32
     private var lock: Int32 = -1
     let rootIdentity: String
+    private let afterAtomicExchange: (@Sendable () throws -> Void)?
 
-    init(url: URL) throws {
+    init(url: URL, afterAtomicExchange: (@Sendable () throws -> Void)? = nil) throws {
+        self.afterAtomicExchange = afterAtomicExchange
         guard url.isFileURL else { throw VaultError.invalidPath }
         root = url.path.withCString { folio_open_root($0) }
         guard root >= 0 else {
@@ -107,7 +109,11 @@ final class VaultFileSystem: @unchecked Sendable {
         try writeNew(temporary, bytes: bytes, permissions: permissions)
         do {
             if try stat(path) == nil { try linkNew(temporary, to: path) }
-            else { try copyMetadata(path, to: temporary); try exchange(temporary, with: path) }
+            else {
+                try copyMetadata(path, to: temporary)
+                try exchange(temporary, with: path)
+                try afterAtomicExchange?()
+            }
             try syncParent(path)
             try remove(temporary)
         } catch {
