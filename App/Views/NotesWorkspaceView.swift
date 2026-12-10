@@ -23,6 +23,7 @@ struct NotesWorkspaceView: View {
     /// user could no longer see.
     @State private var pickerFilter = ""
     @State private var showingNotePicker = false
+    @State private var hoveredSection: WorkspaceSession.WorkspaceSection?
 
     private var filteredNotes: [VaultNote] {
         filter.isEmpty ? session.notes : session.notes.filter { $0.relativePath.localizedStandardContains(filter) }
@@ -57,18 +58,6 @@ struct NotesWorkspaceView: View {
                 .pointerHoverCursor()
                 .help("Return to the Folio home screen")
                 .accessibilityLabel("Home")
-            }
-            ToolbarItem(placement: .principal) {
-                // Same segmented Notes / Roadmap / Connections control as
-                // before, hosted directly so the toolbar item is sized to what
-                // is drawn. See SectionSegmentedControl for why.
-                SectionSegmentedControl(
-                    selection: Binding(
-                        get: { session.workspaceSection },
-                        set: { session.setWorkspaceSection($0) }
-                    ),
-                    isEnabled: session.project != nil
-                )
             }
             // Only three toolbar items on the right. The previous ten could not
             // fit a normal window, and AppKit hid the overflow behind a chevron;
@@ -242,10 +231,20 @@ struct NotesWorkspaceView: View {
                     }
                     .font(.callout).padding(8)
                     .contentShape(Rectangle())
-                    .background(session.workspaceSection == section ? FolioStyle.gold.opacity(0.08) : .clear)
+                    .background {
+                        RoundedRectangle(cornerRadius: 5)
+                            .fill(session.workspaceSection == section
+                                  ? FolioStyle.gold.opacity(0.12)
+                                  : hoveredSection == section ? Color.white.opacity(0.055) : .clear)
+                    }
                     .clipShape(RoundedRectangle(cornerRadius: 5))
                 }
                 .buttonStyle(.plain)
+                .pointerHoverCursor(enabled: session.project != nil)
+                .onHover { isHovering in
+                    hoveredSection = isHovering ? section : nil
+                }
+                .accessibilityAddTraits(session.workspaceSection == section ? .isSelected : [])
                 .disabled(session.project == nil)
             }
             Divider()

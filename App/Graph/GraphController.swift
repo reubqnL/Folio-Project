@@ -53,7 +53,7 @@ final class GraphController {
         input = [:]; noteVersions = [:]; catalogue = nil; logical = nil; projection = nil; positions = [:]
         hasScanned = false; isBuilding = false; failure = nil; notice = nil
         focus = notes.first.map { .note($0.id) } ?? roadmap.items.first.map { .task($0.id) }
-        selected = focus; camera = .init(); hops = 1; showList = false; expanded = []
+        selected = focus; camera = .init(); hops = 1; showList = true; expanded = []
         // The list filter belongs to the project it was typed in. Without this,
         // opening a second project after filtering in the first left the
         // Connections list silently narrowed by a term the user could no longer
@@ -145,7 +145,15 @@ final class GraphController {
             guard let self, token == self.generation, job == self.projectionGeneration, !Task.isCancelled else { return }
             self.catalogue = graph
             if self.focus == nil || graph.nodes[self.focus!] == nil {
-                self.focus = graph.nodes.keys.sorted().first; self.selected = self.focus
+                self.focus = graph.edges.first?.from ?? graph.nodes.keys.sorted().first
+                self.selected = self.focus
+            } else if let focus = self.focus,
+                      !graph.edges.contains(where: { $0.from == focus || $0.to == focus }),
+                      let firstLinkedItem = graph.edges.first?.from {
+                // Don’t open Connections focused on an isolated note when the
+                // project already has useful links elsewhere.
+                self.focus = firstLinkedItem
+                self.selected = firstLinkedItem
             }
             self.project()
         }

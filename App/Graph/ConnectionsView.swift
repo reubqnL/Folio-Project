@@ -6,76 +6,136 @@ struct ConnectionsView: View {
     @Bindable var graph: GraphController
     let isActive: Bool
 
+    private var hasRelationships: Bool {
+        graph.catalogue?.edges.isEmpty == false
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            // The title yields first and truncates on one line; the picker and
-            // buttons keep their size so a narrow column cannot wrap a label
-            // character by character or push a control out of the window.
             HStack(spacing: 12) {
-                Text("Connections, not clutter.").font(.title2.weight(.semibold))
-                    .lineLimit(1).truncationMode(.tail).layoutPriority(-1)
+                Text("Connections")
+                    .font(.title2.weight(.semibold))
+                    .lineLimit(1)
                 Spacer(minLength: 8)
-                Picker("Neighbourhood depth", selection: Binding(get: { graph.hops }, set: { graph.setHops($0) })) {
-                    Text("1 hop").tag(1); Text("2 hops").tag(2)
-                }.pickerStyle(.segmented).labelsHidden().frame(width: 145).fixedSize()
-                Button { graph.showList.toggle() } label: { Label(graph.showList ? "Graph" : "List", systemImage: graph.showList ? "point.3.connected.trianglepath.dotted" : "list.bullet") }
-                    .help(graph.showList ? "Show the spatial graph instead of the list" : "Show every entity as a list instead of the graph")
+                if hasRelationships {
+                    Picker("Connection range", selection: Binding(get: { graph.hops }, set: { graph.setHops($0) })) {
+                        Text("Direct").tag(1)
+                        Text("Extended").tag(2)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(width: 150)
                     .fixedSize()
-                Button { graph.rebuild() } label: { Image(systemName: "arrow.clockwise") }.help("Rebuild saved-note connections")
+                    .help("Direct shows items one link away. Extended also includes items two links away.")
+                    Button { graph.showList.toggle() } label: {
+                        Label(graph.showList ? "Graph" : "List", systemImage: graph.showList ? "point.3.connected.trianglepath.dotted" : "list.bullet")
+                    }
+                    .help(graph.showList ? "Show the graph" : "Show connected items as a list")
+                    .fixedSize()
+                }
+                Button { graph.rebuild() } label: { Image(systemName: "arrow.clockwise") }
+                    .help("Refresh connections from your notes and roadmap")
+                    .accessibilityLabel("Refresh connections")
                     .disabled(graph.isBuilding)
                     .fixedSize()
-            }.padding(18)
+            }
+            .padding(18)
             Divider()
-            HStack(spacing: 14) {
-                Label("Notes", systemImage: "circle.fill").foregroundStyle(.blue).fixedSize()
-                Label("Roadmap items", systemImage: "square.fill").foregroundStyle(FolioStyle.gold).fixedSize()
-                Text("Authored links, not AI guesses.").foregroundStyle(.secondary).lineLimit(1).layoutPriority(-1)
-                Spacer(minLength: 8)
-                if graph.isBuilding { ProgressView().controlSize(.small); Text("\(graph.processed)/\(graph.total)").fixedSize() }
-                Text("\(graph.logical?.nodes.count ?? 0) entities").foregroundStyle(.secondary).lineLimit(1).fixedSize()
-            }.font(.caption).padding(.horizontal, 18).padding(.vertical, 10)
-            if let failure = graph.failure {
-                HStack(spacing: 10) {
-                    Text(failure).font(.caption).lineLimit(3).layoutPriority(-1)
+
+            if graph.catalogue == nil {
+                ContentUnavailableView {
+                    Label(graph.isBuilding ? "Reading your links…" : "Preparing connections…", systemImage: "point.3.connected.trianglepath.dotted")
+                } description: {
+                    Text(graph.failure ?? "Folio checks the links in your notes and roadmap. It doesn’t invent connections.")
+                } actions: {
+                    if let failure = graph.failure {
+                        Button("Try again") { graph.rebuild() }
+                            .disabled(graph.isBuilding || !isActive)
+                        Text(failure).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if !hasRelationships {
+                noConnectionsView
+            } else {
+                HStack(spacing: 14) {
+                    Label("Notes", systemImage: "circle.fill").foregroundStyle(.blue).fixedSize()
+                    Label("Roadmap", systemImage: "square.fill").foregroundStyle(FolioStyle.gold).fixedSize()
+                    Text("Only links you create are shown.").foregroundStyle(.secondary).lineLimit(1)
                     Spacer(minLength: 8)
-                    Button("Use List") { graph.showList = true }.fixedSize()
-                }.padding(10).background(Color.orange.opacity(0.08))
-            }
-            HStack(spacing: 0) {
-                Group {
-                    if graph.catalogue?.nodes.isEmpty != false {
-                        ContentUnavailableView("Connect a note or roadmap item", systemImage: "point.3.connected.trianglepath.dotted", description: Text("Wikilinks and explicit task-note/dependency links appear here. Nothing is inferred or written into your notes."))
-                    } else if graph.showList { connectionList }
-                    else { spatialView }
-                }.frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+                    Text("\(graph.catalogue?.nodes.count ?? 0) items · \(graph.catalogue?.edges.count ?? 0) links")
+                        .foregroundStyle(.secondary).lineLimit(1).fixedSize()
+                }
+                .font(.caption)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 10)
+
+                if let failure = graph.failure {
+                    HStack(spacing: 10) {
+                        Text(failure).font(.caption).lineLimit(3).layoutPriority(-1)
+                        Spacer(minLength: 8)
+                        Button("Show list") { graph.showList = true }.fixedSize()
+                    }
+                    .padding(10)
+                    .background(Color.orange.opacity(0.08))
+                }
+
+                HStack(spacing: 0) {
+                    Group {
+                        if graph.showList { connectionList }
+                        else { spatialView }
+                    }
+                    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
                     .clipped()
+                    Divider()
+                    inspector
+                        .frame(minWidth: 240, idealWidth: 265, maxWidth: 300)
+                        .frame(maxHeight: .infinity)
+                        .clipped()
+                }
+
                 Divider()
-                inspector
-                    .frame(minWidth: 240, idealWidth: 265, maxWidth: 300)
-                    .frame(maxHeight: .infinity)
-                    .clipped()
+                HStack(spacing: 10) {
+                    if let projection = graph.projection, projection.omittedNodes > 0 {
+                        Text("Some items are grouped to keep the graph readable.")
+                            .font(.caption).lineLimit(1).truncationMode(.tail).layoutPriority(-1)
+                    } else {
+                        Text("Select an item to inspect it; choose Open to navigate.")
+                            .font(.caption).lineLimit(1).layoutPriority(-1)
+                    }
+                    Spacer(minLength: 8)
+                    if let catalogue = graph.catalogue, catalogue.unresolvedLinks > 0 || catalogue.omittedNoteBodies > 0 {
+                        Text("Some links or note contents need review")
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize()
+                            .help("Ambiguous or missing link targets aren’t guessed. Very large or unreadable notes may be skipped.")
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
             }
-            Divider()
-            HStack(spacing: 10) {
-                if let projection = graph.projection, projection.omittedNodes > 0 {
-                    Text("\(projection.omittedNodes) entities clustered · \(projection.omittedEdges) individual edges omitted")
-                        .font(.caption).lineLimit(1).truncationMode(.tail).layoutPriority(-1)
-                } else {
-                    Text("Click to inspect · Open explicitly to navigate")
-                        .font(.caption).lineLimit(1).layoutPriority(-1)
-                }
-                Spacer(minLength: 8)
-                if let catalogue = graph.catalogue, catalogue.unresolvedLinks > 0 || catalogue.omittedNoteBodies > 0 {
-                    Text("\(catalogue.unresolvedLinks) unresolved links · \(catalogue.omittedNoteBodies) bodies omitted")
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize()
-                        .help("Ambiguous/missing targets are not guessed. Oversized/unreadable note bodies and scan-budget overflow are explicitly omitted; roadmap links remain available.")
-                }
-            }.padding(.horizontal, 16).padding(.vertical, 8)
         }
         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { if isActive { graph.buildIfNeeded() } }
         .onChange(of: isActive) { _, active in if active { graph.buildIfNeeded() } }
         .onReceive(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)) { _ in if isActive { graph.adaptBudget() } }
+    }
+
+    private var noConnectionsView: some View {
+        let itemCount = graph.catalogue?.nodes.count ?? 0
+        let itemDescription = itemCount == 1 ? "1 item" : "\(itemCount) items"
+        return ContentUnavailableView {
+            Label(itemCount == 0 ? "Nothing to connect yet" : "No links yet",
+                  systemImage: "point.3.connected.trianglepath.dotted")
+        } description: {
+            Text(itemCount == 0
+                 ? "Add a note or roadmap item first."
+                 : "This project has \(itemDescription), but none are linked. Add a [[Note title]] link in a note, or link a roadmap item to a note. Connections only shows links you create.")
+        } actions: {
+            Button("Go to Notes") { session.setWorkspaceSection(.notes) }
+                .buttonStyle(.borderedProminent)
+            Button("Go to Roadmap") { session.setWorkspaceSection(.roadmap) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var spatialView: some View {
@@ -141,9 +201,9 @@ struct ConnectionsView: View {
     }
     private var connectionList: some View {
         VStack(alignment: .leading, spacing: 12) {
-            TextField("Find an entity in this neighbourhood", text: $graph.listFilter).textFieldStyle(.roundedBorder)
+            TextField("Filter connected items", text: $graph.listFilter).textFieldStyle(.roundedBorder)
             HStack(spacing: 8) {
-                Text("The list includes the full logical neighbourhood, not just individually rendered nodes.")
+                Text("Items connected within the selected range.")
                     .font(.caption).foregroundStyle(.secondary).lineLimit(2).layoutPriority(-1)
                 Spacer(minLength: 8)
                 if !graph.listFilter.isEmpty {
@@ -155,12 +215,12 @@ struct ConnectionsView: View {
                 // nothing and a project with no links at all are different
                 // situations and need different next steps.
                 ContentUnavailableView {
-                    Label(graph.listFilter.isEmpty ? "Nothing is linked yet" : "No entity matches",
+                    Label(graph.listFilter.isEmpty ? "Nothing is linked yet" : "No connected item matches",
                           systemImage: graph.listFilter.isEmpty ? "point.3.connected.trianglepath.dotted" : "magnifyingglass")
                 } description: {
                     Text(graph.listFilter.isEmpty
-                         ? "This neighbourhood has no entities. Add a wikilink between two notes, or link a roadmap item to a note, and it appears here."
-                         : "No entity title or group contains \u{201C}\(graph.listFilter)\u{201D}. Clear the filter to see all \(graph.logical?.nodes.count ?? 0) entities.")
+                         ? "No connected items are in this range. Link notes with [[Note title]], or link a roadmap item to a note."
+                         : "No connected item matches \u{201C}\(graph.listFilter)\u{201D}. Clear the filter to see all \(graph.logical?.nodes.count ?? 0) items.")
                 }
             } else {
                 List(graph.listNodes) { node in
@@ -181,18 +241,18 @@ struct ConnectionsView: View {
     private var inspector: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("SELECTED ENTITY").font(.caption2.weight(.semibold)).tracking(1.3).foregroundStyle(.secondary)
+                Text("SELECTED ITEM").font(.caption2.weight(.semibold)).tracking(1.3).foregroundStyle(.secondary)
                 if let node = graph.selectedNode {
                     Text(node.title).font(.title3.weight(.semibold))
                     Text(node.group).font(.caption).foregroundStyle(.secondary)
                     if node.kind == .cluster {
-                        Text("\(node.members.count) underlying entities. Expanding is a view action; no notes are merged or removed.").font(.callout).foregroundStyle(.secondary)
+                        Text("\(node.members.count) items are grouped here to keep the graph readable. Expanding changes only the view.").font(.callout).foregroundStyle(.secondary)
                         Button("Expand Group") { graph.expandSelectedCluster() }.buttonStyle(.borderedProminent)
                         Button("Show Full List") { graph.showList = true }
                     } else {
                         Button(node.kind == .note ? "Open Note" : "Open Roadmap Item") { session.openGraphSelection() }
                             .buttonStyle(.borderedProminent).disabled(node.isMissing)
-                        Button("Focus Here") { graph.focusHere(node.id) }
+                        Button("Explore from here") { graph.focusHere(node.id) }
                         Divider()
                         Text("DIRECT CONNECTIONS").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                         ForEach(graph.selectedConnections) { edge in

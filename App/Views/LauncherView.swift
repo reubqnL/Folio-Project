@@ -25,11 +25,12 @@ struct LauncherView: View {
                     .foregroundStyle(.secondary)
             }
 
-            VStack(spacing: 14) {
+            HStack(alignment: .top, spacing: 18) {
                 projectChoice(
                     title: "FolioNotes",
                     subtitle: "Write in a plain local Markdown folder. Other apps can read these files.",
                     detail: "Open or create a plain project",
+                    badge: "Plain Markdown",
                     symbol: "folder",
                     isPrimary: true
                 ) {
@@ -40,6 +41,7 @@ struct LauncherView: View {
                     title: "Encrypted project",
                     subtitle: "An encrypted-notes preview in one .rdm file. Experimental; not for sensitive material.",
                     detail: "Open or create an encrypted project",
+                    badge: "Experimental",
                     symbol: "lock.doc",
                     isPrimary: false
                 ) {
@@ -49,13 +51,14 @@ struct LauncherView: View {
                 projectChoice(
                     title: "FolioDev",
                     subtitle: "Connect your plans to the code.",
-                    detail: "Coming later",
+                    detail: "Development workspace",
+                    badge: "Coming later",
                     symbol: "chevron.left.forwardslash.chevron.right",
                     isPrimary: false,
                     isEnabled: false
                 ) {}
             }
-            .frame(maxWidth: 620)
+            .frame(maxWidth: 1120)
 
             Spacer(minLength: 32)
 
@@ -72,38 +75,44 @@ struct LauncherView: View {
         title: String,
         subtitle: String,
         detail: String,
+        badge: String,
         symbol: String,
         isPrimary: Bool,
         isEnabled: Bool = true,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(spacing: 18) {
-                Image(systemName: symbol)
-                    .font(.system(size: 24, weight: .medium))
-                    .foregroundStyle(FolioStyle.gold)
-                    .frame(width: 38)
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(title)
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Text(subtitle)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(detail)
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(FolioStyle.gold)
-                        .padding(.top, 2)
+            VStack(alignment: .leading, spacing: 13) {
+                HStack {
+                    Image(systemName: symbol)
+                        .font(.system(size: 23, weight: .medium))
+                    Spacer()
+                    Text(badge)
+                        .font(.caption)
+                        .lineLimit(1)
                 }
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .font(.callout.weight(.semibold))
+                .foregroundStyle(isEnabled ? FolioStyle.gold : .secondary)
+
+                Text(title)
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.82)
+
+                Text(subtitle)
+                    .font(.callout)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: 2)
+
+                Text(detail)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(isEnabled ? FolioStyle.gold : .secondary)
+                    .lineLimit(2)
             }
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(22)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 210, alignment: .leading)
             .background(isPrimary ? FolioStyle.gold.opacity(0.075) : Color.white.opacity(0.025))
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .overlay {
