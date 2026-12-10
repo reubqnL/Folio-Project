@@ -34,8 +34,8 @@ struct TaskEditorView: View {
                 detail = item.detail
                 status = item.status
                 kind = item.kind
-                start = item.start?.description ?? ""
-                due = item.due?.description ?? ""
+                start = item.start.map(RoadmapDateFormat.display) ?? ""
+                due = item.due.map(RoadmapDateFormat.display) ?? ""
                 links = Set(item.linkedNoteIDs)
             }
             titleFocused = true
@@ -117,8 +117,8 @@ struct TaskEditorView: View {
             Picker("Status", selection: $status) {
                 ForEach(RoadmapStatus.allCases, id: \.self) { Text($0.title).tag($0) }
             }
-            TextField("Start · YYYY-MM-DD", text: $start)
-            TextField("Due · YYYY-MM-DD", text: $due)
+            TextField("Start date · DD MM YYYY", text: $start)
+            TextField("Due date · DD MM YYYY", text: $due)
             Text("Dates are optional. Leave both blank to keep the item unscheduled.")
                 .font(.caption).foregroundStyle(.secondary)
             VStack(alignment: .leading) {
@@ -146,16 +146,16 @@ struct TaskEditorView: View {
 
     private func save() {
         do {
-            let startDay = start.trimmingCharacters(in: .whitespacesAndNewlines)
-            let dueDay = due.trimmingCharacters(in: .whitespacesAndNewlines)
+            let startDay = try RoadmapDateFormat.parse(start)
+            let dueDay = try RoadmapDateFormat.parse(due)
             let item = RoadmapItem(
                 id: request.item?.id ?? newID,
                 title: title.trimmingCharacters(in: .whitespacesAndNewlines),
                 detail: detail,
                 status: status,
                 kind: kind,
-                start: startDay.isEmpty ? nil : try CivilDay(startDay),
-                due: dueDay.isEmpty ? nil : try CivilDay(dueDay),
+                start: startDay,
+                due: dueDay,
                 linkedNoteIDs: links.sorted { $0.uuidString < $1.uuidString }
             )
             let edit: RoadmapEdit = request.item == nil ? .create(item) : .update(item)

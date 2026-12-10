@@ -2,11 +2,22 @@ import SwiftUI
 import AppKit
 import FolioCore
 
+private let timelineDayWidth: CGFloat = 32
+
+private struct TimelineMonthSegment: Identifiable {
+    let key: String
+    let label: String
+    var dayCount: Int
+    var id: String { key }
+}
+
 struct RoadmapView: View {
     @Bindable var session: WorkspaceSession
     @Bindable var planning: RoadmapController
     @State private var prerequisite: UUID?
     @State private var filter = ""
+    @State private var showingTimelineCalendar = false
+    @State private var targetedDropStatus: RoadmapStatus?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -32,6 +43,7 @@ struct RoadmapView: View {
                     .buttonStyle(.borderedProminent)
                     .disabled(planning.snapshot == nil || planning.isSaving)
                     .fixedSize()
+                    .pointerHoverCursor()
             }.padding(18)
             Divider()
             if let failure = planning.failure {
@@ -45,8 +57,8 @@ struct RoadmapView: View {
                         .layoutPriority(-1)
                     Menu("Move…") { ForEach(RoadmapStatus.allCases, id: \.self) { status in Button(status.title) { Task { await planning.moveSelection(to: status) } } } }
                         .fixedSize()
-                    Button("−1 day") { shift(-1) }.fixedSize()
-                    Button("+1 day") { shift(1) }.fixedSize()
+                    Button("−1 day") { shift(-1) }.fixedSize().pointerHoverCursor()
+                    Button("+1 day") { shift(1) }.fixedSize().pointerHoverCursor()
                     Button("Delete…") { confirmDelete() }.fixedSize()
                     Spacer(minLength: 8)
                     Button("Clear Selection") { planning.selectedIDs = [] }.fixedSize()
@@ -65,6 +77,7 @@ struct RoadmapView: View {
                     Button("Add your first task") { planning.beginNew() }
                         .buttonStyle(.borderedProminent)
                         .disabled(planning.isSaving)
+                        .pointerHoverCursor()
                 }
             } else {
                 HStack(spacing: 0) {
@@ -90,64 +103,162 @@ struct RoadmapView: View {
             }.padding(.horizontal, 16).padding(.vertical, 8)
         }
         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+        .transaction { $0.animation = nil }
         .sheet(item: $planning.editRequest) { request in TaskEditorView(session: session, planning: planning, request: request) }
         .onChange(of: planning.selectedIDs) { _, _ in prerequisite = nil }
     }
 
+    private var timelineMonthSegments: [TimelineMonthSegment] {
+        var segments: [TimelineMonthSegment] = []
+        for offset in 0..<planning.windowDays {
+            guard let day = try? planning.windowStart.adding(days: offset) else { continue }
+            let key = "\(day.year)-\(day.month)"
+            if segments.last?.key == key {
+                segments[segments.count - 1].dayCount += 1
+            } else {
+                segments.append(.init(
+                    key: key,
+                    label: String(format: "%02d %04d", day.month, day.year),
+                    dayCount: 1
+                ))
+            }
+        }
+        return segments
+    }
+
     private var timeline: some View {
         VStack(spacing: 0) {
-            HStack {
+            HStack(spacing: 8) {
                 Button { planning.shiftWindow(-14) } label: { Image(systemName: "chevron.left") }
                     .help("Show earlier dates")
                     .accessibilityLabel("Show earlier dates")
-                Text(planning.windowStart.description).font(.callout.monospacedDigit())
-                    .lineLimit(1)
-                    .fixedSize()
+                    .pointerHoverCursor()
+                Button {
+                    showingTimelineCalendar.toggle()
+                } label: {
+                    Label(RoadmapDateFormat.display(planning.windowStart), systemImage: "calendar")
+                        .font(.callout.monospacedDigit())
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+                .buttonStyle(.bordered)
+                .popover(isPresented: $showingTimelineCalendar, arrowEdge: .bottom) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        DatePicker(
+                            "Timeline starts",
+                            selection: Binding(
+                                get: { RoadmapDateFormat.foundationDate(planning.windowStart) },
+                                set: { planning.windowStart = RoadmapDateFormat.civilDay(from: $0) }
+                            ),
+                            displayedComponents: .date
+                        )
+                        .datePickerStyle(.graphical)
+                        .environment(\.locale, Locale(identifier: "en_GB"))
+                        Text("Date format: DD MM YYYY")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        HStack {
+                            Spacer()
+                            Button("Today") {
+                                planning.windowStart = .today()
+                                showingTimelineCalendar = false
+                            }
+                        }
+                    }
+                    .padding(12)
+                    .frame(width: 310)
+                }
+                .help("Choose the first day shown in the timeline")
+                .pointerHoverCursor()
                 Button { planning.shiftWindow(14) } label: { Image(systemName: "chevron.right") }
                     .help("Show later dates")
                     .accessibilityLabel("Show later dates")
+                    .pointerHoverCursor()
                 Button("Today") { planning.windowStart = .today() }
+                    .pointerHoverCursor()
                 Spacer()
-                Picker("Window", selection: $planning.windowDays) { Text("6 weeks").tag(42); Text("12 weeks").tag(84); Text("Year").tag(365) }
-                    .labelsHidden()
-                    .frame(width: 115)
-            }.controlSize(.small).padding(12)
+                Picker("Window", selection: $planning.windowDays) {
+                    Text("6 weeks").tag(42)
+                    Text("12 weeks").tag(84)
+                    Text("Year").tag(365)
+                }
+                .labelsHidden()
+                .frame(width: 115)
+            }
+            .controlSize(.small)
+            .padding(12)
             HStack(alignment: .top, spacing: 0) {
                 if let projection = try? TimelineProjection(document: planning.document, start: planning.windowStart, days: planning.windowDays) {
                     ScrollView([.horizontal, .vertical]) {
                         LazyVStack(spacing: 0) {
                             HStack(spacing: 0) {
-                                Text("SCHEDULED").font(.caption2.weight(.semibold)).foregroundStyle(.secondary).frame(width: 210, alignment: .leading)
+                                Text("SCHEDULED")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 210, alignment: .leading)
                                 HStack(spacing: 0) {
-                                    ForEach(0..<planning.windowDays, id: \.self) { offset in
-                                        Text(offset % 7 == 0 ? String((try? planning.windowStart.adding(days: offset).description.suffix(5)) ?? "") : "")
-                                            .font(.system(size: 10)).foregroundStyle(.secondary).frame(width: 24, alignment: .leading)
+                                    ForEach(timelineMonthSegments) { segment in
+                                        Text(segment.label)
+                                            .font(.caption2.weight(.semibold))
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(1)
+                                            .frame(width: CGFloat(segment.dayCount) * timelineDayWidth, alignment: .leading)
+                                            .clipped()
                                     }
                                 }
-                            }.frame(height: 30)
+                            }
+                            .frame(height: 24)
+                            HStack(spacing: 0) {
+                                Text("DAY")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 210, alignment: .leading)
+                                HStack(spacing: 0) {
+                                    ForEach(0..<planning.windowDays, id: \.self) { offset in
+                                        let day = try? planning.windowStart.adding(days: offset)
+                                        Text(day.map { String(format: "%02d", $0.day) } ?? "")
+                                            .font(.system(size: 10, weight: offset % 7 == 0 ? .semibold : .regular).monospacedDigit())
+                                            .foregroundStyle(offset % 7 == 0 ? .primary : .secondary)
+                                            .frame(width: timelineDayWidth, alignment: .leading)
+                                            .help(day.map(RoadmapDateFormat.display) ?? "Date unavailable")
+                                    }
+                                }
+                            }
+                            .frame(height: 22)
                             ForEach(projection.rows) { row in
                                 if let item = planning.document.items.first(where: { $0.id == row.id }) {
                                     HStack(spacing: 0) {
                                         Button { planning.select(item.id) } label: {
                                             HStack { Image(systemName: planning.selectedIDs.contains(item.id) ? "checkmark.circle.fill" : "circle"); Text(item.title).lineLimit(1); Spacer(minLength: 0) }
                                                 .contentShape(Rectangle())
-                                        }.buttonStyle(.plain).frame(width: 210, alignment: .leading)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .pointerHoverCursor()
+                                        .frame(width: 210, alignment: .leading)
                                         ZStack(alignment: .leading) {
-                                            HStack(spacing: 0) { ForEach(0..<planning.windowDays, id: \.self) { _ in Rectangle().fill(Color.white.opacity(0.04)).frame(width: 1); Color.clear.frame(width: 23) } }
+                                            HStack(spacing: 0) {
+                                                ForEach(0..<planning.windowDays, id: \.self) { _ in
+                                                    Rectangle().fill(Color.white.opacity(0.04)).frame(width: 1)
+                                                    Color.clear.frame(width: timelineDayWidth - 1)
+                                                }
+                                            }
                                             Button { planning.select(item.id) } label: {
                                                 if row.mark == .span {
                                                     RoundedRectangle(cornerRadius: 4).fill(statusColor(item.status).opacity(0.75))
                                                         .overlay(Text(item.title).font(.caption2).foregroundStyle(Color.black).lineLimit(1).padding(.horizontal, 5))
-                                                        .frame(width: max(12, CGFloat(row.lengthDays * 24 - 4)), height: 24)
+                                                        .frame(width: max(12, CGFloat(row.lengthDays) * timelineDayWidth - 4), height: 24)
                                                 } else {
                                                     Image(systemName: row.mark == .milestone ? "diamond.fill" : "circle.dotted")
-                                                        .foregroundStyle(statusColor(item.status)).frame(width: 24, height: 24)
+                                                        .foregroundStyle(statusColor(item.status)).frame(width: timelineDayWidth, height: 24)
                                                 }
                                             }
                                             .contentShape(Rectangle())
-                                            .buttonStyle(.plain).offset(x: CGFloat(row.offsetDays * 24))
-                                                .help(scheduleLabel(item))
-                                        }.frame(width: CGFloat(planning.windowDays * 24), height: 43)
+                                            .buttonStyle(.plain)
+                                            .pointerHoverCursor()
+                                            .offset(x: CGFloat(row.offsetDays) * timelineDayWidth)
+                                            .help(scheduleLabel(item))
+                                        }
+                                        .frame(width: CGFloat(planning.windowDays) * timelineDayWidth, height: 43)
                                     }
                                     .background(planning.selectedIDs.contains(item.id) ? Color.white.opacity(0.04) : .clear)
                                     Divider()
@@ -221,8 +332,22 @@ struct RoadmapView: View {
                                     ForEach(boardItems(status)) { item in card(item) }
                                 }
                             }
-                        }.padding(12).frame(width: 245).frame(maxHeight: .infinity)
-                            .background(Color.white.opacity(0.025)).clipShape(RoundedRectangle(cornerRadius: 8))
+                        }
+                        .padding(12)
+                        .frame(width: 245)
+                        .frame(maxHeight: .infinity)
+                        .background(targetedDropStatus == status ? statusColor(status).opacity(0.11) : Color.white.opacity(0.025))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(targetedDropStatus == status ? statusColor(status).opacity(0.55) : .clear, lineWidth: 1.5))
+                        .dropDestination(for: String.self) { payloads, _ in
+                            guard let rawID = payloads.first, let id = UUID(uuidString: rawID),
+                                  planning.document.items.contains(where: { $0.id == id }) else { return false }
+                            Task { _ = await planning.submit(.move(ids: [id], status: status, before: nil)) }
+                            targetedDropStatus = nil
+                            return true
+                        } isTargeted: { isTargeted in
+                            targetedDropStatus = isTargeted ? status : (targetedDropStatus == status ? nil : targetedDropStatus)
+                        }
                     }
                 }.padding(14)
             }
@@ -260,6 +385,9 @@ struct RoadmapView: View {
         }.padding(11).background(planning.selectedIDs.contains(item.id) ? FolioStyle.gold.opacity(0.12) : FolioStyle.editor)
             .clipShape(RoundedRectangle(cornerRadius: 6))
             .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.white.opacity(0.08)))
+            .contentShape(RoundedRectangle(cornerRadius: 6))
+            .draggable(item.id.uuidString)
+            .pointerHoverCursor()
     }
     private func inspector(_ item: RoadmapItem) -> some View {
         ScrollView {
@@ -339,9 +467,9 @@ struct RoadmapView: View {
         }
     }
     private func scheduleLabel(_ item: RoadmapItem) -> String {
-        if let start = item.start, let due = item.due { return start == due ? start.description : start.description + " → " + due.description }
-        if let start = item.start { return "Start " + start.description + " · no due date" }
-        if let due = item.due { return "Due " + due.description + " · no start date" }
+        if let start = item.start, let due = item.due { return start == due ? RoadmapDateFormat.display(start) : RoadmapDateFormat.display(start) + " → " + RoadmapDateFormat.display(due) }
+        if let start = item.start { return "Start " + RoadmapDateFormat.display(start) + " · no due date" }
+        if let due = item.due { return "Due " + RoadmapDateFormat.display(due) + " · no start date" }
         return "Unscheduled"
     }
     private func statusColor(_ status: RoadmapStatus) -> Color {
