@@ -67,9 +67,12 @@ implementation, and none of it is evidence that a native feature works.
 
 | Document | Contents |
 |---|---|
-| [`notices/Argon2-LICENSE.txt`](notices/Argon2-LICENSE.txt) | Licence for the vendored Argon2 reference source |
-| [`notices/Argon2-provenance.json`](notices/Argon2-provenance.json) | Upstream commit provenance for the pinned Argon2 source |
-| [`notices/Apple-Speech-Sample-License.txt`](notices/Apple-Speech-Sample-License.txt) | Apple sample attribution referenced by the speech integration |
+| [`../THIRD-PARTY-NOTICES`](../THIRD-PARTY-NOTICES) | Inventory of vendored and platform-provided third-party components and their notices |
+| [`notices/Argon2-LICENSE.txt`](notices/Argon2-LICENSE.txt) | Licence text for the vendored Argon2 reference source |
+| [`notices/Argon2-provenance.json`](notices/Argon2-provenance.json) | Upstream commit provenance and source-file hashes for the pinned Argon2 source |
+| [`notices/Apple-Speech-Sample-License.txt`](notices/Apple-Speech-Sample-License.txt) | Apple sample licence notice referenced by the speech integration |
+| [`../Sources/FolioRDMPrimitives/vendor/libarchive/LICENSE`](../Sources/FolioRDMPrimitives/vendor/libarchive/LICENSE) | Licence for the vendored libarchive header declaration subset |
+| [`../Sources/FolioRDMPrimitives/vendor/libarchive/README.md`](../Sources/FolioRDMPrimitives/vendor/libarchive/README.md) | Upstream version, provenance and maintenance rules for the header subset |
 
 ## Generated evidence
 

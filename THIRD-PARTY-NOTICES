@@ -1,15 +1,60 @@
 # Third-Party Notices
 
-Folio may incorporate third-party software, libraries and other components in future releases.
+This file records third-party material currently included with or used to build
+Folio. Folio's source-available licence applies only to Folio-owned material;
+it does not replace or override a third-party licence.
 
-Where third-party components are incorporated, their respective copyright notices, licence terms and attribution requirements will be preserved and documented here.
+Folio-owned material is attributed to `reubqnL`. Third-party copyright holders
+and licence notices below remain attributed to their respective holders.
 
-Folio does not claim ownership of third-party software or intellectual property.
+## Vendored components
 
-If no third-party components are listed below, no third-party notices have currently been recorded.
+### Argon2 reference implementation
 
-## Third-Party Components
+Folio includes the Argon2 reference C implementation from the PHC Argon2
+project.
 
-No third-party dependencies are currently recorded.
+- Upstream project: <https://github.com/P-H-C/phc-winner-argon2>
+- Release: `20190702`
+- Upstream commit: `62358ba2123abd17fccf2a108a301d4b52c01a7c`
+- Copyright (c) 2015 Daniel Dinu, Dmitry Khovratovich, Jean-Philippe
+  Aumasson, and Samuel Neves
+- Upstream licence: CC0 1.0 Universal or Apache License 2.0, at the user's
+  option. The complete licence text supplied with the upstream source is
+  preserved in `docs/notices/Argon2-LICENSE.txt`.
+- Source-file hashes and provenance: `docs/notices/Argon2-provenance.json`
 
-This document will be updated as third-party components are introduced.
+### libarchive public-header declaration subset
+
+Folio includes a declaration subset of libarchive's public `archive.h` and
+`archive_entry.h` headers. The subset is used to compile against a
+platform-provided libarchive library; it is not the libarchive implementation.
+
+- Upstream project: <https://github.com/libarchive/libarchive>
+- Upstream version: `3.7.7`
+- Source, retrieval details and maintenance rules:
+  `Sources/FolioRDMPrimitives/vendor/libarchive/README.md`
+- Copyright (c) 2003-2010 Tim Kientzle
+- Copyright (c) 2003-2008 Tim Kientzle
+- Copyright (c) 2016 Martin Matuska
+- Licence: BSD 2-Clause. The full notice and disclaimer are preserved in
+  `Sources/FolioRDMPrimitives/vendor/libarchive/LICENSE`.
+
+## Apple Speech sample notice
+
+Folio's speech integration was developed with reference to Apple's macOS
+Speech sample. The notice is retained at
+`docs/notices/Apple-Speech-Sample-License.txt`. Apple is not identified as the
+author or endorser of Folio.
+
+## Platform-provided libraries
+
+The package manifest uses platform-provided libraries rather than vendoring
+their implementation source in this repository. These include system SQLite
+(via `CSQLite`) and system libarchive. Linux builds also link the platform's
+OpenSSL, zlib and liblzma libraries. The exact linked components depend on the
+build target and operating system; their applicable notices and licence terms
+remain with their respective rights holders and platform distributions.
+
+Release packaging must preserve the notices and full licence texts required
+for the components actually linked or redistributed in that release.
