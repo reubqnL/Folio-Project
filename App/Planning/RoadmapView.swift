@@ -35,10 +35,12 @@ struct RoadmapView: View {
                     .accessibilityLabel("Undo roadmap change")
                     .disabled(!planning.history.canUndo || planning.hasUnwrittenChanges)
                     .fixedSize()
+                    .pointerHoverCursor()
                 Button { Task { await planning.redo() } } label: { Image(systemName: "arrow.uturn.forward") }.help("Redo roadmap change")
                     .accessibilityLabel("Redo roadmap change")
                     .disabled(!planning.history.canRedo || planning.hasUnwrittenChanges)
                     .fixedSize()
+                    .pointerHoverCursor()
                 Button("Add task") { planning.beginNew() }
                     .buttonStyle(.borderedProminent)
                     .disabled(planning.snapshot == nil || planning.isSaving)
@@ -57,11 +59,12 @@ struct RoadmapView: View {
                         .layoutPriority(-1)
                     Menu("Move…") { ForEach(RoadmapStatus.allCases, id: \.self) { status in Button(status.title) { Task { await planning.moveSelection(to: status) } } } }
                         .fixedSize()
+                        .pointerHoverCursor()
                     Button("−1 day") { shift(-1) }.fixedSize().pointerHoverCursor()
                     Button("+1 day") { shift(1) }.fixedSize().pointerHoverCursor()
-                    Button("Delete…") { confirmDelete() }.fixedSize()
+                    Button("Delete…") { confirmDelete() }.fixedSize().pointerHoverCursor()
                     Spacer(minLength: 8)
-                    Button("Clear Selection") { planning.selectedIDs = [] }.fixedSize()
+                    Button("Clear Selection") { planning.selectedIDs = [] }.fixedSize().pointerHoverCursor()
                 }.controlSize(.small).padding(.horizontal, 16).padding(.vertical, 8)
                     .disabled(planning.isSaving)
                 Divider()
@@ -103,7 +106,10 @@ struct RoadmapView: View {
             }.padding(.horizontal, 16).padding(.vertical, 8)
         }
         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
-        .transaction { $0.animation = nil }
+        .transaction {
+            $0.animation = nil
+            $0.disablesAnimations = true
+        }
         .sheet(item: $planning.editRequest) { request in TaskEditorView(session: session, planning: planning, request: request) }
         .onChange(of: planning.selectedIDs) { _, _ in prerequisite = nil }
     }

@@ -3,13 +3,25 @@ import FolioCore
 
 enum RoadmapDateFormat {
     static func display(_ day: CivilDay) -> String {
-        String(format: "%02d %02d %04d", day.day, day.month, day.year)
+        String(format: "%02d-%02d-%04d", day.day, day.month, day.year)
+    }
+
+    /// Formats digits into DD-MM-YYYY while preserving partial input. Separators
+    /// appear as soon as the next date component is started, so deleting digits
+    /// remains natural and pasting `DDMMYYYY` works too.
+    static func editing(_ text: String) -> String {
+        let digits = String(text.filter { $0 >= "0" && $0 <= "9" }.prefix(8))
+        if digits.count <= 2 { return digits }
+        if digits.count <= 4 {
+            return String(digits.prefix(2)) + "-" + String(digits.dropFirst(2))
+        }
+        return String(digits.prefix(2)) + "-" + String(digits.dropFirst(2).prefix(2)) + "-" + String(digits.dropFirst(4))
     }
 
     static func parse(_ text: String) throws -> CivilDay? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        let parts = trimmed.split(whereSeparator: \.isWhitespace)
+        let parts = trimmed.split(separator: "-", omittingEmptySubsequences: false)
         guard parts.count == 3,
               (1...2).contains(parts[0].count),
               (1...2).contains(parts[1].count),
@@ -47,6 +59,6 @@ private enum RoadmapDateInputError: LocalizedError {
     case invalid
 
     var errorDescription: String? {
-        "Enter a real date as DD MM YYYY, for example 05 02 2026, or leave it blank."
+        "Enter a real date as DD-MM-YYYY, for example 05-02-2026, or leave it blank."
     }
 }

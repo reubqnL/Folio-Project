@@ -1,28 +1,15 @@
 import AppKit
 import SwiftUI
 
-/// Gives an interactive SwiftUI element the familiar pointing-hand cursor on Mac.
+/// Apply AppKit's native cursor-rect management to interactive SwiftUI views.
+/// The native modifier composes correctly with text fields and nested controls;
+/// manually pushing/popping NSCursor from onHover can leave the I-beam active.
 @MainActor
 struct PointerHoverCursor: ViewModifier {
     var isEnabled = true
-    @State private var isHovering = false
 
     func body(content: Content) -> some View {
-        content
-            .onHover { hovering in
-                guard isEnabled, hovering != isHovering else { return }
-                isHovering = hovering
-                if hovering {
-                    NSCursor.pointingHand.push()
-                } else {
-                    NSCursor.pop()
-                }
-            }
-            .onDisappear {
-                guard isHovering else { return }
-                NSCursor.pop()
-                isHovering = false
-            }
+        content.cursor(isEnabled ? .pointingHand : .arrow)
     }
 }
 
