@@ -25,6 +25,9 @@ final class EncryptedProjectController {
     var fileURL: URL?
     var project: RDMProjectPayload?
     var searchHits: [EncryptedIndexHit] = []
+    /// Whether the current result list reflects an explicitly submitted query.
+    /// Until then, the sidebar is a complete, browsable note list.
+    var hasSearched = false
     var selectedNoteID: UUID?
     var editingNoteID: UUID?
     var draftPath = ""
@@ -51,6 +54,7 @@ final class EncryptedProjectController {
     /// Generation counter so a superseded staging write cannot confirm or
     /// clear state belonging to a newer edit.
     @ObservationIgnored private var draftStageGeneration = 0
+    @ObservationIgnored private var searchGeneration = UUID()
 
     @ObservationIgnored private var session: RDMProjectSession?
     @ObservationIgnored private var pendingCreationProject: RDMProjectPayload?
@@ -96,6 +100,13 @@ final class EncryptedProjectController {
     var isUnlocked: Bool { phase == .unlocked || phase == .recoveryReview }
     var hasOpenSession: Bool { session != nil }
     var selectedNote: RDMNote? { project?.notes.first { $0.id == selectedNoteID } }
+    var visibleNotes: [RDMNote] {
+        guard let project else { return [] }
+        guard hasSearched else {
+            return project.notes.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+        }
+        return searchHits.compactMap { hit in project.notes.first { $0.id == hit.id } }
+    }
     var editingNote: RDMNote? { project?.notes.first { $0.id == editingNoteID } }
     var hasDraft: Bool { isNewDraft || editingNoteID != nil }
     var displayName: String { project?.name ?? fileURL?.deletingPathExtension().lastPathComponent ?? "Encrypted project" }
@@ -555,6 +566,8 @@ final class EncryptedProjectController {
             phase = .unlocked
             notice = "Unlocked in memory. Unsaved drafts and the derived search index persist only in encrypted local storage; no plaintext project bytes are written."
             searchHits = []
+            hasSearched = false
+            searchGeneration = UUID()
             selectedNoteID = project?.notes.first?.id
             await restoreLocalDrafts()
             if remember {
@@ -594,12 +607,38 @@ final class EncryptedProjectController {
         notice = "Recovery code acknowledged. Folio will not show it again from this session."
     }
 
+    func searchQueryDidChange() {
+        // Avoid showing results for an older query while the field contains a
+        // newer one. The complete note list returns until Search is submitted.
+        searchGeneration = UUID()
+        hasSearched = false
+        searchHits = []
+    }
+
     func search() async {
         guard let session, isUnlocked else { return }
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { searchHits = []; return }
-        do { searchHits = try await session.search(text); selectedNoteID = searchHits.first?.id }
-        catch { errorMessage = error.localizedDescription }
+        guard !text.isEmpty else {
+            searchGeneration = UUID()
+            hasSearched = false
+            searchHits = []
+            if selectedNoteID == nil { selectedNoteID = project?.notes.first?.id }
+            return
+        }
+        let request = UUID()
+        searchGeneration = request
+        do {
+            let hits = try await session.search(text)
+            guard searchGeneration == request else { return }
+            searchHits = hits
+            hasSearched = true
+            selectedNoteID = searchHits.first?.id
+        } catch {
+            guard searchGeneration == request else { return }
+            hasSearched = false
+            searchHits = []
+            errorMessage = error.localizedDescription
+        }
     }
 
     /// Offers the most recent unsaved draft from the encrypted local working
@@ -770,6 +809,8 @@ final class EncryptedProjectController {
         project = nil
         pendingCreationProject = nil
         searchHits.removeAll(keepingCapacity: false)
+        hasSearched = false
+        searchGeneration = UUID()
         selectedNoteID = nil
         editingNoteID = nil
         draftNoteID = nil

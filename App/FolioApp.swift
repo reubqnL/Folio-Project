@@ -154,22 +154,27 @@ struct RootView: View {
     var body: some View {
         Group {
             switch session.destination {
-            case .launcher: LauncherView(session: session)
-            case .notes: NotesWorkspaceView(session: session)
-            case .encrypted:
-                EncryptedProjectView(controller: session.encrypted,
-                    onBack: {
-                        Task {
-                            await session.encrypted.lock()
-                            session.destination = .launcher
-                        }
-                    },
-                    onImportCurrent: session.project == nil ? nil : { session.preparePlainProjectForEncryptedCopy() },
-                    copyIsPreparing: session.preparingEncryptedCopy,
-                    copyCompleted: session.encryptedCopyCompleted,
-                    copyTotal: session.encryptedCopyTotal,
-                    copyMessage: session.encryptedCopyMessage,
-                    onCancelCopy: { session.cancelEncryptedCopyPreparation() })
+            case .launcher:
+                LauncherView(session: session)
+            case .notes:
+                if session.showingEncryptedWorkspace {
+                    EncryptedProjectView(controller: session.encrypted,
+                        onBack: {
+                            Task {
+                                await session.encrypted.lock()
+                                session.showingEncryptedWorkspace = false
+                                session.destination = .launcher
+                            }
+                        },
+                        onImportCurrent: session.project == nil ? nil : { session.preparePlainProjectForEncryptedCopy() },
+                        copyIsPreparing: session.preparingEncryptedCopy,
+                        copyCompleted: session.encryptedCopyCompleted,
+                        copyTotal: session.encryptedCopyTotal,
+                        copyMessage: session.encryptedCopyMessage,
+                        onCancelCopy: { session.cancelEncryptedCopyPreparation() })
+                } else {
+                    NotesWorkspaceView(session: session)
+                }
             }
         }
         .background(FolioStyle.canvas).tint(FolioStyle.gold)

@@ -86,7 +86,7 @@ struct NotesWorkspaceView: View {
 
     private var statusHeader: some View {
         HStack(spacing: 12) {
-            Label("Plain vault", systemImage: "folder")
+            Label("Plain project", systemImage: "folder")
                 .font(.callout.weight(.semibold))
                 .foregroundStyle(FolioStyle.gold)
                 .lineLimit(1)
@@ -106,7 +106,7 @@ struct NotesWorkspaceView: View {
                     .controlSize(.small)
                     .fixedSize()
             }
-            Text("Folio sync off · .rdm unavailable")
+            Text("Local only · not encrypted")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)

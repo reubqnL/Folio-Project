@@ -54,7 +54,7 @@ struct EncryptedProjectView: View {
     private var header: some View {
         HStack(spacing: 12) {
             Button(action: onBack) {
-                Label("Back", systemImage: "chevron.left")
+                Label("Home", systemImage: "house")
                     .font(.callout)
                     .foregroundStyle(FolioStyle.gold)
                     .frame(minWidth: 72, minHeight: 44)
@@ -62,12 +62,12 @@ struct EncryptedProjectView: View {
             }
             .buttonStyle(.plain)
             .pointerHoverCursor()
-            .help("Go back to the Folio home screen")
+            .help("Return to the project chooser")
             .disabled(controller.isUnlocking)
             Image(systemName: "lock.doc.fill").foregroundStyle(FolioStyle.gold)
             VStack(alignment: .leading, spacing: 2) {
                 Text(controller.displayName).font(.headline)
-                Text("Encrypted project file (.rdm) · experimental")
+                Text("Notes · Encrypted project (.rdm) · experimental")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
@@ -95,8 +95,8 @@ struct EncryptedProjectView: View {
         VStack(alignment: .leading, spacing: 20) {
             Spacer()
             Image(systemName: "lock.doc").font(.system(size: 48)).foregroundStyle(FolioStyle.gold)
-            Text("Encrypted projects").font(.largeTitle.weight(.semibold))
-            Text("Folio stores an encrypted project in a single .rdm file. Its encrypted drafts and search cache live in a hidden .folio folder beside that file. Choose the containing folder so Folio can access both. The .rdm extension is simply Folio’s encrypted-project file type.")
+            Text("Open your notes").font(.largeTitle.weight(.semibold))
+            Text("Encrypted projects open in the Notes workspace. Folio stores the project in one encrypted .rdm file; .rdm is just the file extension, not an acronym. Encrypted drafts and search data stay in a hidden .folio folder beside it. Choose the containing folder so Folio can access both.")
                 .foregroundStyle(.secondary).frame(maxWidth: 620, alignment: .leading).fixedSize(horizontal: false, vertical: true)
             if copyIsPreparing {
                 VStack(alignment: .leading, spacing: 9) {
@@ -407,17 +407,20 @@ struct EncryptedProjectView: View {
     }
 
     private var unlockedView: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("Unlocked in memory").font(.title2.weight(.semibold))
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Notes").font(.title2.weight(.semibold))
+                    Text(controller.displayName).font(.caption).foregroundStyle(.secondary)
+                }
                 Spacer()
-                Button("New encrypted note") { controller.beginNewNote() }
+                Button("New note") { controller.beginNewNote() }
+                    .buttonStyle(.borderedProminent)
                     .disabled(controller.isCheckpointing || controller.hasDraft)
-                Text("Search runs from a memory-only index with an encrypted local cache")
-                    .font(.caption).foregroundStyle(.secondary)
             }
-            // N01: unsaved-text durability, archive checkpoint and sync are
-            // shown as separate axes; none of them implies another.
+
+            // This short status stays visible; the technical explanation is
+            // tucked away unless someone needs to understand storage details.
             Text(controller.durabilitySummary)
                 .font(.caption).foregroundStyle(FolioStyle.gold)
                 .help(controller.durabilityExplanation)
@@ -431,34 +434,59 @@ struct EncryptedProjectView: View {
             if !controller.draftsPendingReview.isEmpty {
                 preservedDraftsCard
             }
+
             HStack {
-                TextField("Search encrypted notes in memory", text: $controller.query)
+                TextField("Search notes", text: $controller.query)
                     .textFieldStyle(.roundedBorder)
                     .onSubmit { Task { await controller.search() } }
+                    .onChange(of: controller.query) { controller.searchQueryDidChange() }
                 Button("Search") { Task { await controller.search() } }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
             }
+
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Matching notes").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                    List(controller.searchHits, selection: $controller.selectedNoteID) { hit in
+                    Text(controller.hasSearched ? "Search results" : "All notes")
+                        .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    List(controller.visibleNotes, selection: $controller.selectedNoteID) { note in
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(hit.title.isEmpty ? hit.path : hit.title).font(.headline)
-                            Text(hit.path).font(.caption).foregroundStyle(.secondary)
-                            Text(hit.excerpt).font(.caption).lineLimit(2)
-                        }.tag(hit.id)
+                            Text(note.path)
+                                .lineLimit(1)
+                                .help(note.path)
+                            if let excerpt = controller.searchHits.first(where: { $0.id == note.id })?.excerpt {
+                                Text(excerpt)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(2)
+                            }
+                        }
+                        .tag(note.id)
                     }
-                    .frame(minWidth: 270)
+                    .overlay {
+                        if controller.visibleNotes.isEmpty {
+                            ContentUnavailableView(
+                                controller.hasSearched ? "No matching notes" : "No notes yet",
+                                systemImage: "doc.text"
+                            )
+                        }
+                    }
+                    .frame(minWidth: 240)
                 }
                 Divider()
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Selected note preview").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Text("Note").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                     notePreview
                 }
             }
-            Text("Draft text is stored only in the encrypted local working copy until you approve a checkpoint. Keychain storage and Mac runtime validation remain separate gates.")
-                .font(.caption).foregroundStyle(.secondary)
+
+            DisclosureGroup("Storage and draft details") {
+                Text(controller.durabilityExplanation + "\n\nDrafts and the search index are held in encrypted local storage. Search uses decrypted content in memory while the project is unlocked. This experimental build has not completed independent security review; do not use it for sensitive material.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 6)
+            }
+            .font(.caption.weight(.medium))
         }
         .padding(24).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }

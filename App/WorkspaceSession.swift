@@ -6,8 +6,12 @@ import FolioCore
 @MainActor
 @Observable
 final class WorkspaceSession {
-    enum Destination: Equatable { case launcher, notes, encrypted }
+    enum Destination: Equatable { case launcher, notes }
     enum WorkspaceSection: String, CaseIterable { case notes, roadmap, connections }
+    /// Both storage modes enter the Notes workspace. This flag chooses the
+    /// encrypted adapter while keeping encrypted content out of the plaintext
+    /// vault editor and its search/index pipeline.
+    var showingEncryptedWorkspace = false
     var workspaceSection: WorkspaceSection = .notes
     /// Projects opened before, newest last, for the File → Open Recent menu.
     /// Loading this at construction is what makes the menu useful in a fresh
@@ -99,7 +103,8 @@ final class WorkspaceSession {
         encryptedCopyCompleted = 0
         encryptedCopyTotal = 0
         encryptedCopyMessage = "Preparing a non-destructive encrypted copy…"
-        destination = .encrypted
+        showingEncryptedWorkspace = true
+        destination = .notes
         let task = Task { @MainActor [weak self] in
             guard let self else { return }
             isOpening = true
@@ -135,7 +140,7 @@ final class WorkspaceSession {
                 encryptedCopyMessage = "Copy prepared. Choose a folder and passphrase."
                 encrypted.chooseToCreate(from: payload)
                 if encrypted.phase == .creating {
-                    destination = .encrypted
+                    destination = .notes
                 } else {
                     // The picker did not open, so say why rather than leaving
                     // the message claiming a copy is waiting to be placed. The
@@ -177,7 +182,8 @@ final class WorkspaceSession {
             documents.removeAll(); selectedNoteID = nil; recoveryItems = []
             capture.clear(); captureUndoCommands = []
             workspaceSection = .notes
-            destination = .encrypted
+            showingEncryptedWorkspace = true
+            destination = .notes
         }
     }
 
@@ -283,6 +289,7 @@ final class WorkspaceSession {
                 if let previous = store { await previous.close() }
                 capture.clear(); captureUndoCommands = []
                 folderGrant = grant; store = opened; sessionToken = UUID()
+                showingEncryptedWorkspace = false
                 project = identity; notes = listed; documents = [:]; selectedNoteID = nil
                 workspaceSection = .notes
                 connections.configure(store: opened, notes: listed, roadmap: .empty)
