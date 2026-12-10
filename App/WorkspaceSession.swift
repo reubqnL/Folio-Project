@@ -22,7 +22,9 @@ final class WorkspaceSession {
     /// narrows them toward a minimum, so section switching and resizing cannot
     /// move the writing surface out from under the pointer.
     var showsExplorer = true
-    var showsAssistant = true
+    /// Keep the writing surface uncluttered on first open. Capture remains
+    /// available from the More menu and can be pinned when the user wants it.
+    var showsAssistant = false
     let encrypted = EncryptedProjectController()
     let planning = RoadmapController()
     let connections = GraphController()
