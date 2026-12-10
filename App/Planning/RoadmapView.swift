@@ -384,6 +384,14 @@ struct RoadmapView: View {
                 }.controlSize(.mini)
                 Button { planning.beginEdit(item.id) } label: { Image(systemName: "pencil") }.buttonStyle(.plain).help("Edit item")
                     .accessibilityLabel("Edit \(item.title)")
+                Button(role: .destructive) { confirmDelete([item.id]) } label: {
+                    Image(systemName: "trash")
+                }
+                .buttonStyle(.plain)
+                .pointerHoverCursor()
+                .help("Delete item")
+                .accessibilityLabel("Delete \(item.title)")
+                .disabled(planning.isSaving || planning.pendingProposal != nil)
             }
         }.padding(11).background(planning.selectedIDs.contains(item.id) ? FolioStyle.gold.opacity(0.12) : FolioStyle.editor)
             .clipShape(RoundedRectangle(cornerRadius: 6))
@@ -509,9 +517,17 @@ struct RoadmapView: View {
     }
     private func shift(_ days: Int) { let ids = Array(planning.selectedIDs); Task { _ = await planning.submit(.shiftDates(ids: ids, days: days)) } }
     private func confirmDelete() {
-        let alert = NSAlert(); alert.messageText = "Delete \(planning.selectedIDs.count) roadmap item(s)?"
+        confirmDelete(Array(planning.selectedIDs))
+    }
+    private func confirmDelete(_ ids: [UUID]) {
+        guard !ids.isEmpty else { return }
+        let alert = NSAlert()
+        alert.messageText = "Delete \(ids.count) roadmap item(s)?"
         alert.informativeText = "Associated dependency edges are removed. Linked Markdown notes are not deleted. The roadmap change can be undone in this session."
-        alert.addButton(withTitle: "Cancel"); alert.addButton(withTitle: "Delete Items")
-        if alert.runModal() == .alertSecondButtonReturn { let ids = Array(planning.selectedIDs); Task { _ = await planning.submit(.delete(ids)) } }
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Delete Items")
+        if alert.runModal() == .alertSecondButtonReturn {
+            Task { _ = await planning.submit(.delete(ids)) }
+        }
     }
 }
