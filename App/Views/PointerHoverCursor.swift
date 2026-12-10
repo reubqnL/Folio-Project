@@ -8,26 +8,14 @@ import SwiftUI
 private struct HoverCursorModifier: ViewModifier {
     let cursor: NSCursor
     var isEnabled = true
-    var reassertAfterHover = false
 
     func body(content: Content) -> some View {
         content
             .onContinuousHover { phase in
                 guard isEnabled else { return }
                 switch phase {
-                case .active(_):
-                    // SwiftUI can update the cursor rect for a text label after
-                    // this hover callback. Reassert once after that cursor pass
-                    // so an I-beam cannot flash over the control's label.
-                    cursor.set()
-                    if reassertAfterHover {
-                        Task { @MainActor in
-                            await Task.yield()
-                            cursor.set()
-                        }
-                    }
-                case .ended:
-                    NSCursor.arrow.set()
+                case .active(_): cursor.set()
+                case .ended: NSCursor.arrow.set()
                 }
             }
             .onDisappear {
@@ -44,6 +32,6 @@ extension View {
 
     @MainActor
     func handHoverCursor(enabled: Bool = true) -> some View {
-        modifier(HoverCursorModifier(cursor: .pointingHand, isEnabled: enabled, reassertAfterHover: true))
+        modifier(HoverCursorModifier(cursor: .pointingHand, isEnabled: enabled))
     }
 }
