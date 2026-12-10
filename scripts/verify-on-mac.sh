@@ -82,7 +82,18 @@ if [[ ! -d "$APP" ]]; then
 fi
 strip_detritus "$NATIVE_DERIVED/Build/Products"
 codesign --verify --deep --strict "$APP"
-codesign --display --entitlements - "$APP" > "$BUILD_ROOT/debug-entitlements.plist"
+# Xcode 27's `--entitlements -` emits a human-readable [Dict] dump rather than
+# a plist. `:-` requests the XML form; filter codesign's diagnostic preamble so
+# PlistBuddy receives only the plist document.
+if ! codesign -d --entitlements :- "$APP" 2>&1 \
+  | sed -n '/^<?xml/,$p' > "$BUILD_ROOT/debug-entitlements.plist"; then
+  echo 'Could not extract the signed app entitlements.' >&2
+  exit 1
+fi
+if ! plutil -lint "$BUILD_ROOT/debug-entitlements.plist" >/dev/null; then
+  echo 'The signed app entitlements are not a valid plist.' >&2
+  exit 1
+fi
 SANDBOX=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.app-sandbox' "$BUILD_ROOT/debug-entitlements.plist")
 FILE_ACCESS=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.files.user-selected.read-write' "$BUILD_ROOT/debug-entitlements.plist")
 AUDIO_INPUT=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.device.audio-input' "$BUILD_ROOT/debug-entitlements.plist")
