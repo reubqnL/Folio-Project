@@ -14,8 +14,17 @@ private struct HoverCursorModifier: ViewModifier {
             .onContinuousHover { phase in
                 guard isEnabled else { return }
                 switch phase {
-                case .active(_): cursor.set()
-                case .ended: NSCursor.arrow.set()
+                case .active(_):
+                    // SwiftUI can update the cursor rect for a text label after
+                    // this hover callback. Reassert once after that cursor pass
+                    // so an I-beam cannot flash over the control's label.
+                    cursor.set()
+                    Task { @MainActor in
+                        await Task.yield()
+                        cursor.set()
+                    }
+                case .ended:
+                    NSCursor.arrow.set()
                 }
             }
             .onDisappear {
