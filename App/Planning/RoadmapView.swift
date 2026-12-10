@@ -17,7 +17,6 @@ struct RoadmapView: View {
     @State private var prerequisite: UUID?
     @State private var filter = ""
     @State private var showingTimelineCalendar = false
-    @State private var targetedDropStatus: RoadmapStatus?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -66,7 +65,6 @@ struct RoadmapView: View {
                     Spacer(minLength: 8)
                     Button("Clear Selection") { planning.selectedIDs = [] }.fixedSize().pointerHoverCursor()
                 }.controlSize(.small).padding(.horizontal, 16).padding(.vertical, 8)
-                    .disabled(planning.isSaving)
                 Divider()
             }
             if planning.snapshot == nil {
@@ -344,17 +342,13 @@ struct RoadmapView: View {
                         .padding(12)
                         .frame(width: 245)
                         .frame(maxHeight: .infinity)
-                        .background(targetedDropStatus == status ? statusColor(status).opacity(0.11) : Color.white.opacity(0.025))
+                        .background(Color.white.opacity(0.025))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
-                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(targetedDropStatus == status ? statusColor(status).opacity(0.55) : .clear, lineWidth: 1.5))
                         .dropDestination(for: String.self) { payloads, _ in
                             guard let rawID = payloads.first, let id = UUID(uuidString: rawID),
                                   planning.document.items.contains(where: { $0.id == id }) else { return false }
                             Task { _ = await planning.submit(.move(ids: [id], status: status, before: nil)) }
-                            targetedDropStatus = nil
                             return true
-                        } isTargeted: { isTargeted in
-                            targetedDropStatus = isTargeted ? status : (targetedDropStatus == status ? nil : targetedDropStatus)
                         }
                     }
                 }.padding(14)
