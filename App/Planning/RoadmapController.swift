@@ -61,16 +61,23 @@ final class RoadmapController {
     }
     @discardableResult
     func submit(_ edit: RoadmapEdit, base: RoadmapDocument? = nil) async -> Bool {
-        guard !isSaving, snapshot != nil else { return false }
+        guard !isSaving, snapshot != nil, pendingProposal == nil else { return false }
         do {
             let original = base ?? document
             let proposed = try RoadmapEngine.propose(edit, on: original)
-            pendingEdit = edit; pendingBase = original; pendingProposal = proposed; failure = nil
+            pendingEdit = edit
+            pendingBase = original
+            failure = nil
             if !proposed.mayApply {
+                pendingProposal = proposed
                 notice = "Your attempted change is preserved below. Choose a repair, review its impact, then apply explicitly."
                 return true
             }
-            return await applyPending()
+            // A valid edit is written directly. Don’t publish it as a pending
+            // review proposal first: the view renders that proposal as a full
+            // repair panel, which flashes into the roadmap during every save.
+            pendingProposal = nil
+            return await applyPending(proposal: proposed)
         } catch { failure = error.localizedDescription; return false }
     }
     func repair(_ repair: RoadmapRepair) {
@@ -81,10 +88,11 @@ final class RoadmapController {
         } catch { failure = error.localizedDescription }
     }
     @discardableResult
-    func applyPending() async -> Bool {
-        guard let store, let base = snapshot, let proposed = pendingProposal, !isSaving else { return false }
+    func applyPending(proposal directProposal: RoadmapProposal? = nil) async -> Bool {
+        guard let store, let base = snapshot, let proposed = directProposal ?? pendingProposal, !isSaving else { return false }
         guard proposed.mayApply else { return false }
         guard proposed.expectedRevision == base.document.revision, pendingBase == base.document else {
+            pendingProposal = proposed
             failure = "This proposal is based on an older roadmap. Rebase it, inspect the changes and approve again."
             return false
         }
@@ -102,11 +110,15 @@ final class RoadmapController {
                 onChange?(saved.document); return true
             case .conflict(let current, let preserved):
                 guard token == generation else { return false }
-                snapshot = current; history = .init()
+                snapshot = current; history = .init(); pendingProposal = proposed
                 failure = "The roadmap changed externally. Your proposal is preserved in recovery (\(preserved.uuidString.prefix(8))). Rebase and review; it was not silently accepted."
                 onChange?(current.document); return false
             }
-        } catch { failure = error.localizedDescription; return false }
+        } catch {
+            pendingProposal = proposed
+            failure = error.localizedDescription
+            return false
+        }
     }
     func rebasePending() async {
         guard let store, let edit = pendingEdit, !isSaving else { return }
