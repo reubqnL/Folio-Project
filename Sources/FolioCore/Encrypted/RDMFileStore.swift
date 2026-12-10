@@ -18,16 +18,31 @@ public actor RDMFileStore {
     private var snapshotID: String
     private var project: RDMProjectPayload
     private var closed = false
+    private var uncertainCheckpoint = false
+    private let testHooks: RDMTestHooks?
 
     public static func create(at fileURL: URL, project: RDMProjectPayload, passphrase: String) async throws -> RDMCreatedProject {
-        let store = try RDMFileStore(fileURL: fileURL, projectID: project.id, createParent: true)
+        try await create(at: fileURL, project: project, passphrase: passphrase, testHooks: nil)
+    }
+
+    /// Internal overload keeps deterministic fault injection out of the public API.
+    static func create(at fileURL: URL, project: RDMProjectPayload, passphrase: String,
+                       testHooks: RDMTestHooks?) async throws -> RDMCreatedProject {
+        let store = try RDMFileStore(fileURL: fileURL, projectID: project.id, createParent: true, testHooks: testHooks)
+        var installedArchive: Data?
         do {
             let created = try await RDMCredentials.create(projectID: project.id, passphrase: passphrase)
             let archive = try RDMArchive.seal(project, keys: created.keys, credentialVerified: true)
+            installedArchive = archive.bytes
             try await store.writeArchive(archive.bytes)
+            try await testHooks?.reach(.archiveInstalledBeforeRecoveryDelivery)
             await store.adopt(created: created.keys, archive: archive, project: project)
             return .init(store: store, recoveryCode: created.recoveryCode)
-        } catch { await store.close(); throw error }
+        } catch {
+            if let installedArchive { try? await store.removeUnhandedArchive(matching: installedArchive) }
+            await store.close()
+            throw error
+        }
     }
     public static func open(at fileURL: URL, passphrase: String) async throws -> RDMFileStore {
         let store = try RDMFileStore(fileURL: fileURL, projectID: UUID(), createParent: false)
@@ -46,10 +61,10 @@ public actor RDMFileStore {
             return store
         } catch { await store.close(); throw error }
     }
-    private init(fileURL: URL, projectID: UUID, createParent: Bool) throws {
+    private init(fileURL: URL, projectID: UUID, createParent: Bool, testHooks: RDMTestHooks? = nil) throws {
         guard fileURL.isFileURL, fileURL.pathExtension.lowercased() == "rdm" else { throw RDMError.invalidFormat }
         let parent = fileURL.deletingLastPathComponent()
-        let fs = try VaultFileSystem(url: parent)
+        let fs = try VaultFileSystem(url: parent, afterAtomicExchange: testHooks?.afterAtomicExchange)
         do {
             try fs.directory(".folio")
             try fs.acquireLock()
@@ -63,6 +78,7 @@ public actor RDMFileStore {
                 guard destination != nil else { throw RDMError.invalidFormat }
             }
             self.fileURL = fileURL.standardizedFileURL; self.projectID = projectID; self.files = fs
+            self.testHooks = testHooks
             self.keys = try RDMSecret.random().asPlaceholderKeys(projectID: projectID)
             self.snapshotID = ""; self.project = .init(id: projectID, name: "", notes: [])
         } catch { fs.close(); throw error }
@@ -79,7 +95,8 @@ public actor RDMFileStore {
     public func makeWorkingStore(limits: RDMWorkingLimits = .init()) throws -> RDMWorkingStore {
         try requireOpen()
         return try RDMWorkingStore(parent: fileURL.deletingLastPathComponent(),
-                                   baseName: fileURL.lastPathComponent, keys: keys, limits: limits)
+                                   baseName: fileURL.lastPathComponent, keys: keys, limits: limits,
+                                   testHooks: testHooks)
     }
     public func currentProject() throws -> RDMProjectPayload { try requireOpen(); return project }
     public func currentSnapshotID() throws -> String { try requireOpen(); return snapshotID }
@@ -87,21 +104,68 @@ public actor RDMFileStore {
     public func close() { guard !closed else { return }; keys.lock(); files.close(); closed = true }
 
     public func checkpoint(_ next: RDMProjectPayload) throws -> RDMSealedArchive {
+        try checkpoint(next, expectedBaseSnapshotID: snapshotID)
+    }
+
+    /// Session-only expected-base entry point. The caller captures its base
+    /// before any actor-reentrant preparation awaits.
+    func checkpoint(_ next: RDMProjectPayload, expectedBaseSnapshotID: String) throws -> RDMSealedArchive {
         try requireOpen()
         guard next.id == projectID else { throw RDMError.wrongProject }
-        let current = try RDMArchive.inspect(readArchive())
-        guard current.snapshotID == snapshotID else { throw RDMError.staleCheckpoint }
-        let sealed = try RDMArchive.seal(next, keys: keys, parentSnapshotID: snapshotID, credentialVerified: true)
-        try writeArchive(sealed.bytes)
-        project = next; snapshotID = sealed.snapshotID
+        guard expectedBaseSnapshotID == snapshotID else { throw RDMError.staleCheckpoint }
+
+        let expectedFile: FileBytes
+        do {
+            expectedFile = try readArchiveFile()
+        } catch {
+            throw RDMError.staleCheckpoint
+        }
+        let current: RDMEnvelopeSummary
+        do {
+            current = try RDMArchive.inspect(expectedFile.data)
+        } catch {
+            throw RDMError.staleCheckpoint
+        }
+        guard current.snapshotID == expectedBaseSnapshotID else { throw RDMError.staleCheckpoint }
+
+        let sealed = try RDMArchive.seal(next, keys: keys, parentSnapshotID: expectedBaseSnapshotID,
+                                         credentialVerified: true)
+        try testHooks?.onCheckpointPrepared?()
+        do {
+            try writeArchive(sealed.bytes, expectedTarget: expectedFile)
+        } catch is VaultExpectedTargetChanged {
+            throw RDMError.staleCheckpoint
+        } catch {
+            if files.consumeAtomicWriteUncertain() { uncertainCheckpoint = true }
+            throw error
+        }
+        project = next
+        snapshotID = sealed.snapshotID
         return sealed
     }
-    private func requireOpen() throws { if closed || keys.isLocked { throw RDMError.locked } }
-    private func readArchive() throws -> Data {
-        let raw = try files.read(fileURL.lastPathComponent, limit: RDMArchive.maximumArchiveBytes)
-        return raw.data
+
+    private func requireOpen() throws {
+        if uncertainCheckpoint { throw RDMError.recoveryRequired }
+        if closed || keys.isLocked { throw RDMError.locked }
     }
-    private func writeArchive(_ data: Data) throws { guard data.count <= RDMArchive.maximumArchiveBytes else { throw RDMError.resourceLimit }; try files.writeAtomic(fileURL.lastPathComponent, bytes: data) }
+
+    private func removeUnhandedArchive(matching bytes: Data) throws {
+        guard let current = try files.readIfPresent(fileURL.lastPathComponent,
+                                                   limit: RDMArchive.maximumArchiveBytes),
+              current.data == bytes else { return }
+        try files.remove(fileURL.lastPathComponent)
+    }
+
+    private func readArchiveFile() throws -> FileBytes {
+        try files.read(fileURL.lastPathComponent, limit: RDMArchive.maximumArchiveBytes)
+    }
+
+    private func readArchive() throws -> Data { try readArchiveFile().data }
+
+    private func writeArchive(_ data: Data, expectedTarget: FileBytes? = nil) throws {
+        guard data.count <= RDMArchive.maximumArchiveBytes else { throw RDMError.resourceLimit }
+        try files.writeAtomic(fileURL.lastPathComponent, bytes: data, expectedTarget: expectedTarget)
+    }
 }
 
 private extension RDMSecret {
