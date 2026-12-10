@@ -117,8 +117,8 @@ struct TaskEditorView: View {
             Picker("Status", selection: $status) {
                 ForEach(RoadmapStatus.allCases, id: \.self) { Text($0.title).tag($0) }
             }
-            TextField("Start date · DD-MM-YYYY", text: formattedDateBinding($start))
-            TextField("Due date · DD-MM-YYYY", text: formattedDateBinding($due))
+            RoadmapDateTextField(text: $start, placeholder: "Start date · DD-MM-YYYY")
+            RoadmapDateTextField(text: $due, placeholder: "Due date · DD-MM-YYYY")
             Text("Dates are optional. Leave both blank to keep the item unscheduled.")
                 .font(.caption).foregroundStyle(.secondary)
             VStack(alignment: .leading) {
@@ -142,13 +142,6 @@ struct TaskEditorView: View {
             }
         }
         .formStyle(.grouped)
-    }
-
-    private func formattedDateBinding(_ value: Binding<String>) -> Binding<String> {
-        Binding(
-            get: { value.wrappedValue },
-            set: { value.wrappedValue = RoadmapDateFormat.editing($0) }
-        )
     }
 
     private func save() {

@@ -420,7 +420,11 @@ struct RoadmapView: View {
                             .accessibilityLabel("Remove prerequisite \(planning.document.items.first { $0.id == dependency.predecessor }?.title ?? "missing item")")
                     }
                 }
-                Picker("Add prerequisite", selection: $prerequisite) {
+                Text("Choose the task that must happen first, then add it as a prerequisite.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Picker("Prerequisite", selection: $prerequisite) {
                     Text("Choose item…").tag(UUID?.none)
                     ForEach(planning.document.items.filter { candidate in
                         candidate.id != item.id && !planning.document.dependencies.contains {
@@ -430,7 +434,7 @@ struct RoadmapView: View {
                         Text(candidate.title).tag(Optional(candidate.id))
                     }
                 }
-                .labelsHidden()
+                .pickerStyle(.menu)
                 Button("Add Dependency") {
                     guard let prerequisite else { return }
                     let edit = RoadmapEdit.addDependency(.init(predecessor: prerequisite, successor: item.id))
@@ -441,6 +445,7 @@ struct RoadmapView: View {
                     }
                 }
                 .handHoverCursor()
+                .help(prerequisite == nil ? "Choose a prerequisite item first" : "Add the selected prerequisite")
                 .disabled(prerequisite == nil || planning.isSaving || planning.pendingProposal != nil)
                 Text("Day-level finish-to-start: same-day handoff is allowed. Changes are never automatically cascaded through the project.")
                     .font(.caption2).foregroundStyle(.secondary)
