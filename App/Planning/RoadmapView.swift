@@ -410,6 +410,7 @@ struct RoadmapView: View {
                 ForEach(item.linkedNoteIDs, id: \.self) { id in
                     let note = session.notes.first { $0.id == id }
                     Button(note?.title ?? "Missing linked note") { Task { await session.openNoteFromPlanning(id) } }
+                        .handHoverCursor(enabled: note != nil)
                         .disabled(note == nil)
                 }
                 Divider()

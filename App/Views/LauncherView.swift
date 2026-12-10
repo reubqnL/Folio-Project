@@ -122,7 +122,7 @@ struct LauncherView: View {
         .buttonStyle(.plain)
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.56)
-        .pointerHoverCursor(enabled: isEnabled)
+        .handHoverCursor(enabled: isEnabled)
         .accessibilityLabel("\(title). \(detail)")
         .accessibilityHint(isEnabled ? subtitle : "Coming in a future release")
     }

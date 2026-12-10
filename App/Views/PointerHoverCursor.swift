@@ -1,18 +1,19 @@
 import AppKit
 import SwiftUI
 
-/// Shows the native macOS pointing cursor over an interactive SwiftUI control.
-/// Set the cursor directly on hover rather than installing an overlay view/cursor
-/// rect, which can incorrectly capture an area larger than the control.
+/// Set the native macOS cursor only while the pointer is over the control.
+/// Buttons use the standard arrow; handHoverCursor is reserved for navigation
+/// links. Text inputs are deliberately not given either cursor override.
 @MainActor
-struct PointerHoverCursor: ViewModifier {
+private struct HoverCursorModifier: ViewModifier {
+    let cursor: NSCursor
     var isEnabled = true
 
     func body(content: Content) -> some View {
         content
             .onHover { hovering in
                 guard isEnabled else { return }
-                (hovering ? NSCursor.pointingHand : NSCursor.arrow).set()
+                (hovering ? cursor : NSCursor.arrow).set()
             }
             .onDisappear {
                 if isEnabled { NSCursor.arrow.set() }
@@ -23,6 +24,11 @@ struct PointerHoverCursor: ViewModifier {
 extension View {
     @MainActor
     func pointerHoverCursor(enabled: Bool = true) -> some View {
-        modifier(PointerHoverCursor(isEnabled: enabled))
+        modifier(HoverCursorModifier(cursor: .arrow, isEnabled: enabled))
+    }
+
+    @MainActor
+    func handHoverCursor(enabled: Bool = true) -> some View {
+        modifier(HoverCursorModifier(cursor: .pointingHand, isEnabled: enabled))
     }
 }
