@@ -85,6 +85,7 @@ public actor RDMWorkingStore {
     private let indexKey: RDMSecret
     private let limits: RDMWorkingLimits
     private var closed = false
+    private var uncertainWrite = false
 
     static let workingMagic = Data("FRW1".utf8)
     static let indexMagic = Data("FRX1".utf8)
@@ -171,7 +172,7 @@ public actor RDMWorkingStore {
                                         previousRecordDigest: anchor.map { ContentDigest.sha256($0.bytes) } ?? "",
                                         updatedAt: currentMilliseconds(), drafts: state.drafts)
         let record = try sealRecord(payload: payload, fileID: fileID, slot: slot, generation: generation)
-        try files.writeAtomic(slotPath(slot), bytes: record)
+        try writeAtomic(slotPath(slot), bytes: record)
     }
 
     /// Explicit reviewed recovery: accept the best available state (or an empty
@@ -207,7 +208,7 @@ public actor RDMWorkingStore {
                                         previousGeneration: 0, previousRecordDigest: "",
                                         updatedAt: accepted.updatedAt, drafts: accepted.drafts)
         let record = try sealRecord(payload: payload, fileID: fileID, slot: 0, generation: 1)
-        try files.writeAtomic(slotPath(0), bytes: record)
+        try writeAtomic(slotPath(0), bytes: record)
         return accepted
     }
 
@@ -250,7 +251,7 @@ public actor RDMWorkingStore {
         appendBigEndian(UInt64(sealed.ciphertext.count), to: &record)
         record.append(sealed.ciphertext)
         record.append(sealed.tag)
-        try files.writeAtomic(indexCachePath(), bytes: record)
+        try writeAtomic(indexCachePath(), bytes: record)
     }
 
     /// Returns the cached note set only when it authenticates and matches the
@@ -412,5 +413,16 @@ public actor RDMWorkingStore {
     }
     private func indexCachePath() -> String { ".folio/" + baseName + ".rdmindex" }
     private func currentMilliseconds() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
-    private func requireOpen() throws { if closed { throw RDMError.locked } }
+    private func writeAtomic(_ path: String, bytes: Data) throws {
+        do { try files.writeAtomic(path, bytes: bytes) }
+        catch {
+            if files.consumeAtomicWriteUncertain() { uncertainWrite = true }
+            throw error
+        }
+    }
+
+    private func requireOpen() throws {
+        if uncertainWrite { throw RDMError.recoveryRequired }
+        if closed { throw RDMError.locked }
+    }
 }

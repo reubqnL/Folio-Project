@@ -26,6 +26,8 @@ struct FileBytes: Sendable {
     let stamp: FileStamp
 }
 
+struct VaultExpectedTargetChanged: Error {}
+
 /// The descriptor and advisory lock are owned exclusively by one VaultStore actor.
 /// No caller receives the descriptor. @unchecked Sendable permits actor transfer,
 /// not concurrent calls; the public actor serializes all access.
@@ -34,6 +36,7 @@ final class VaultFileSystem: @unchecked Sendable {
     private var lock: Int32 = -1
     let rootIdentity: String
     private let afterAtomicExchange: (@Sendable () throws -> Void)?
+    private var atomicWriteUncertain = false
 
     init(url: URL, afterAtomicExchange: (@Sendable () throws -> Void)? = nil) throws {
         self.afterAtomicExchange = afterAtomicExchange
@@ -103,23 +106,73 @@ final class VaultFileSystem: @unchecked Sendable {
         guard let entries else { return [] }
         return (0..<count).map { (String(cString: entries[$0].name), FileStamp(entries[$0].info)) }
     }
-    func writeAtomic(_ path: String, bytes: Data, permissions: UInt32 = 0o600) throws {
+    func writeAtomic(_ path: String, bytes: Data, permissions: UInt32 = 0o600,
+                     expectedTarget: FileBytes? = nil) throws {
         guard !path.isEmpty, !path.hasSuffix("/"), path.utf8.count <= 4096 else { throw VaultError.invalidPath }
         let temporary = ".folio/.rdm-write-" + UUID().uuidString + ".tmp"
         try writeNew(temporary, bytes: bytes, permissions: permissions)
+        var installed = false
+        var exchanged = false
         do {
-            if try stat(path) == nil { try linkNew(temporary, to: path) }
-            else {
+            if let expectedTarget { try requireUnchanged(path, expected: expectedTarget) }
+            if try stat(path) == nil {
+                guard case nil = expectedTarget else { throw VaultExpectedTargetChanged() }
+                try linkNew(temporary, to: path)
+                installed = true
+            } else {
                 try copyMetadata(path, to: temporary)
-                try exchange(temporary, with: path)
+                // Recheck as close as possible to the exchange. Advisory locks cannot
+                // constrain arbitrary external writers, so this is an optimistic guard.
+                if let expectedTarget { try requireUnchanged(path, expected: expectedTarget) }
+                do { try exchange(temporary, with: path); exchanged = true }
+                catch {
+                    // The native exchange may succeed and then fail while syncing
+                    // directories. Detect that state before deciding cleanup.
+                    exchanged = try isInstalled(bytes, at: path)
+                    throw error
+                }
                 try afterAtomicExchange?()
             }
             try syncParent(path)
-            try remove(temporary)
-        } catch {
+            // The destination is durable now; stale private staging is safe to
+            // leave behind if cleanup itself cannot be confirmed.
             try? remove(temporary)
+        } catch {
+            if exchanged {
+                // Roll back only while our candidate still occupies the destination.
+                // If an external writer replaced it, preserve the displaced member.
+                do {
+                    guard try isInstalled(bytes, at: path) else { throw VaultExpectedTargetChanged() }
+                    try exchange(temporary, with: path)
+                    try syncParent(path)
+                    try? remove(temporary)
+                } catch {
+                    atomicWriteUncertain = true
+                    // The temporary member may contain the last known valid target.
+                }
+            } else if installed {
+                atomicWriteUncertain = true
+            } else {
+                try? remove(temporary)
+            }
             throw error
         }
+    }
+
+    func consumeAtomicWriteUncertain() -> Bool {
+        defer { atomicWriteUncertain = false }
+        return atomicWriteUncertain
+    }
+
+    private func requireUnchanged(_ path: String, expected: FileBytes) throws {
+        guard let current = try readIfPresent(path, limit: 128 * 1024 * 1024),
+              current.stamp == expected.stamp, current.data == expected.data else {
+            throw VaultExpectedTargetChanged()
+        }
+    }
+
+    private func isInstalled(_ bytes: Data, at path: String) throws -> Bool {
+        try readIfPresent(path, limit: 128 * 1024 * 1024)?.data == bytes
     }
 
     func linkNew(_ source: String, to destination: String) throws {

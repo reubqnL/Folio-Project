@@ -141,12 +141,15 @@ public actor RDMProjectSession {
 
     public func checkpoint(_ next: RDMProjectPayload) async throws -> RDMSealedArchive {
         try requireOpen()
+        // Capture the archive generation before any actor-reentrant preparation.
+        // Another checkpoint may commit while the replacement index is built.
+        let expectedBaseSnapshotID = try await store.currentSnapshotID()
         // Build and validate the replacement index before touching the current
         // archive. If preparation fails, both the file and current index remain.
         let replacement = try await Self.makeIndex(store: store, project: next)
         do {
             try await testHooks?.reach(.sessionCheckpointPrepared)
-            let sealed = try await store.checkpoint(next)
+            let sealed = try await store.checkpoint(next, expectedBaseSnapshotID: expectedBaseSnapshotID)
             await index.close()
             index = replacement
             // The derived cache is refreshed after the durable checkpoint. Its
