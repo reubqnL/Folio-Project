@@ -252,7 +252,7 @@ struct RoadmapView: View {
                                             Button { planning.select(item.id) } label: {
                                                 if row.mark == .span {
                                                     RoundedRectangle(cornerRadius: 4).fill(statusColor(item.status).opacity(0.75))
-                                                        .overlay(Text(item.title).font(.caption2).foregroundStyle(Color.black).lineLimit(1).padding(.horizontal, 5))
+                                                        .overlay(Text(item.title).font(.caption2).foregroundStyle(Color.black).lineLimit(1).padding(.horizontal, 5).allowsHitTesting(false))
                                                         .frame(width: max(12, CGFloat(row.lengthDays) * timelineDayWidth - 4), height: 24)
                                                 } else {
                                                     Image(systemName: row.mark == .milestone ? "diamond.fill" : "circle.dotted")
@@ -261,7 +261,7 @@ struct RoadmapView: View {
                                             }
                                             .contentShape(Rectangle())
                                             .buttonStyle(.plain)
-                                            .pointerHoverCursor()
+                                            .handHoverCursor()
                                             .offset(x: CGFloat(row.offsetDays) * timelineDayWidth)
                                             .help(scheduleLabel(item))
                                         }
@@ -395,7 +395,7 @@ struct RoadmapView: View {
             .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.white.opacity(0.08)))
             .contentShape(RoundedRectangle(cornerRadius: 6))
             .draggable(item.id.uuidString)
-            .pointerHoverCursor()
+            .handHoverCursor()
     }
     private func inspector(_ item: RoadmapItem) -> some View {
         ScrollView {
