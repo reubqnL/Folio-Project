@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import FolioCore
 
 /// The workspace shell: status header, panes, footer and toolbar.
@@ -263,25 +264,42 @@ struct NotesWorkspaceView: View {
             ScrollView {
                 LazyVStack(spacing: 5) {
                     ForEach(filteredNotes) { note in
-                        Button { Task { await session.selectNote(note.id) } } label: {
-                            HStack(spacing: 8) {
-                                Image(systemName: "doc.text")
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(note.title).lineLimit(1)
-                                    Text(note.folder).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                        HStack(spacing: 4) {
+                            Button { Task { await session.selectNote(note.id) } } label: {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "doc.text")
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(note.title).lineLimit(1)
+                                        Text(note.folder).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                                    }
+                                    Spacer(minLength: 0)
+                                    if session.documents[note.id]?.isDirty == true {
+                                        Circle().fill(FolioStyle.gold).frame(width: 5, height: 5)
+                                            .accessibilityLabel("Changes waiting to save")
+                                    }
                                 }
-                                Spacer(minLength: 0)
-                                if session.documents[note.id]?.isDirty == true {
-                                    Circle().fill(FolioStyle.gold).frame(width: 5, height: 5)
-                                        .accessibilityLabel("Changes waiting to save")
-                                }
+                                .font(.callout)
+                                .padding(9)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
                             }
-                            .font(.callout).padding(9)
-                            .contentShape(Rectangle())
-                            .background(note.id == session.selectedNoteID ? Color.white.opacity(0.08) : .clear)
-                            .clipShape(RoundedRectangle(cornerRadius: 5))
+                            .buttonStyle(.plain)
+                            .frame(maxWidth: .infinity)
+                            .disabled(session.isDeletingNote)
+                            Button(role: .destructive) { confirmDeleteNote(note) } label: {
+                                Image(systemName: "trash")
+                                    .frame(width: 32, height: 38)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .pointerHoverCursor()
+                            .help("Delete note \(note.title)…")
+                            .accessibilityLabel("Delete note \(note.title)")
+                            .disabled(session.isDeletingNote || session.isOpening)
                         }
-                        .buttonStyle(.plain)
+                        .padding(3)
+                        .background(note.id == session.selectedNoteID ? Color.white.opacity(0.08) : .clear)
+                        .clipShape(RoundedRectangle(cornerRadius: 5))
                     }
                 }
             }
@@ -294,6 +312,17 @@ struct NotesWorkspaceView: View {
         .padding(.horizontal, 14)
         .frame(minWidth: 0, alignment: .leading)
         .background(FolioStyle.sidebar)
+    }
+
+    private func confirmDeleteNote(_ note: VaultNote) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "Delete “\(note.title)”?"
+        alert.informativeText = "This permanently deletes \(note.relativePath) from the plain project. Folio cannot undo it. Links from other notes or roadmap tasks may stop resolving. Pending edits will be saved first; unresolved conflicts will block deletion."
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Delete Note")
+        guard alert.runModal() == .alertSecondButtonReturn else { return }
+        Task { await session.deleteNote(note.id) }
     }
 
     private var editor: some View {

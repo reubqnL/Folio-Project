@@ -52,6 +52,7 @@ final class WorkspaceSession {
     var showingRecovery = false
     var isOpening = false
     var isRefreshing = false
+    var isDeletingNote = false
     var recoveryItems: [RecoveryItem] = []
     var notice: String?
     var errorMessage: String?
@@ -84,15 +85,15 @@ final class WorkspaceSession {
 
     var selectedDocument: OpenNoteDocument? { selectedNoteID.flatMap { documents[$0] } }
     var rootURL: URL? { store?.rootURL }
-    var canCreateNote: Bool { project != nil && !isOpening }
+    var canCreateNote: Bool { project != nil && !isOpening && !isDeletingNote }
     var commandContext: CommandContext {
         .init(hasProject: project != nil, hasNote: selectedDocument != nil,
-              busy: isOpening || showingNewNote || showingRecovery || planning.isSaving || planning.editRequest != nil || capture.isApplying || capture.showingReview,
+              busy: isOpening || isDeletingNote || showingNewNote || showingRecovery || planning.isSaving || planning.editRequest != nil || capture.isApplying || capture.showingReview,
               editorMode: selectedDocument?.editorPresentation ?? .source,
               canUndoRoadmap: planning.history.canUndo && !planning.hasUnwrittenChanges,
               canRedoRoadmap: planning.history.canRedo && !planning.hasUnwrittenChanges)
     }
-    var hasUnwrittenChanges: Bool { speech.hasWork || capture.hasWork || planning.hasUnwrittenChanges || documents.values.contains { $0.isDirty || $0.isSaving || $0.pendingCaptureEdit != nil } }
+    var hasUnwrittenChanges: Bool { isDeletingNote || speech.hasWork || capture.hasWork || planning.hasUnwrittenChanges || documents.values.contains { $0.isDirty || $0.isSaving || $0.pendingCaptureEdit != nil } }
     var hasOpenEncryptedProject: Bool { encrypted.hasOpenSession }
 
     func preparePlainProjectForEncryptedCopy() {
@@ -196,7 +197,7 @@ final class WorkspaceSession {
     }
 
     func chooseProject() async {
-        guard !isOpening, !showingNewNote, planning.editRequest == nil else { return }
+        guard !isOpening, !isDeletingNote, !showingNewNote, planning.editRequest == nil else { return }
         isOpening = true
         defer { isOpening = false }
         guard await flushAll() else {
@@ -217,7 +218,7 @@ final class WorkspaceSession {
     }
 
     func createProject() async {
-        guard !isOpening, !showingNewNote, planning.editRequest == nil else { return }
+        guard !isOpening, !isDeletingNote, !showingNewNote, planning.editRequest == nil else { return }
         isOpening = true
         defer { isOpening = false }
         guard await flushAll() else {
@@ -244,7 +245,7 @@ final class WorkspaceSession {
     /// permission is reported and forgotten rather than silently opening
     /// somewhere else or overwriting anything.
     func openRecentProject(_ known: KnownProjectIdentity) async {
-        guard !isOpening, !showingNewNote, planning.editRequest == nil else { return }
+        guard !isOpening, !isDeletingNote, !showingNewNote, planning.editRequest == nil else { return }
         guard let url = known.resolveFolderURL() else {
             forgetRecentProject(known.projectID)
             errorMessage = "Folio can no longer reach “\(known.name)”. It was moved, deleted, or its permission was reset. Use Open Project Folder… and Folio will remember it again."
@@ -380,6 +381,46 @@ final class WorkspaceSession {
         }
     }
 
+    @discardableResult
+    func deleteNote(_ id: UUID) async -> Bool {
+        guard !isDeletingNote, !isOpening, let store, let note = notes.first(where: { $0.id == id }) else { return false }
+        let token = sessionToken
+        guard await flushAll() else {
+            notice = "Save or resolve pending edits before deleting a note."
+            return false
+        }
+        guard token == sessionToken, !isOpening else { return false }
+
+        isDeletingNote = true
+        defer { isDeletingNote = false }
+        let previousNotes = notes
+        let wasSelected = selectedNoteID == id
+        if wasSelected {
+            observation.stop()
+            observationTask?.cancel()
+            observationTask = nil
+        }
+        do {
+            try await store.deleteNote(id: id)
+            guard token == sessionToken else { return false }
+            documents.removeValue(forKey: id)
+            notes.removeAll { $0.id == id }
+            search.reconcile(previous: previousNotes, current: notes)
+            connections.reconcileNotes(notes)
+            if wasSelected {
+                selectedNoteID = nil
+                if let next = notes.first { await selectNote(next.id) }
+                else { bindObservation() }
+            }
+            notice = "Deleted note “\(note.title)”."
+            return true
+        } catch {
+            if wasSelected { bindObservation() }
+            errorMessage = "Could not delete “\(note.title)”: \(error.localizedDescription)"
+            return false
+        }
+    }
+
     func textBinding(for document: OpenNoteDocument) -> Binding<String> {
         Binding(get: { document.text }, set: { [weak self, weak document] value in
             guard let self, let document, !self.isOpening, !document.isResolvingConflict else { return }
@@ -475,7 +516,7 @@ final class WorkspaceSession {
         return saved
     }
     func flushAll() async -> Bool {
-        guard !planning.hasUnwrittenChanges, !capture.hasWork, !speech.hasWork else { return false }
+        guard !isDeletingNote, !planning.hasUnwrittenChanges, !capture.hasWork, !speech.hasWork else { return false }
         for id in Array(documents.keys) {
             guard await persist(id, flush: true) else { return false }
         }

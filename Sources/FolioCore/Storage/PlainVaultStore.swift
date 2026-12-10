@@ -181,6 +181,37 @@ public actor PlainVaultStore {
         return try readSnapshot(id: id, path: path)
     }
 
+    /// Permanently removes one known Markdown note from the selected project.
+    /// The manifest is updated transactionally first; if unlinking fails, the
+    /// previous identity mapping is restored so a later scan can still find it.
+    public func deleteNote(id: UUID) throws {
+        try requireWritable()
+        guard let path = pathsByID[id], manifest.notes[path]?.id == id else { throw VaultError.missingNote }
+        try VaultPaths.validateNote(path)
+        guard try files.stat(path) != nil else { throw VaultError.missingNote }
+
+        let previousManifest = manifest
+        manifest.notes.removeValue(forKey: path)
+        do {
+            try persistManifest()
+        } catch {
+            manifest = previousManifest
+            do { try persistManifest() }
+            catch { needsRecovery = true }
+            throw error
+        }
+
+        do {
+            try files.remove(path)
+        } catch {
+            manifest = previousManifest
+            do { try persistManifest() }
+            catch { needsRecovery = true }
+            throw error
+        }
+        pathsByID.removeValue(forKey: id)
+    }
+
     public func createNote(title: String, folder: String, markdown: String? = nil,
                            hooks: VaultTestHooks = .init()) throws -> VaultSaveResult {
         try requireWritable()

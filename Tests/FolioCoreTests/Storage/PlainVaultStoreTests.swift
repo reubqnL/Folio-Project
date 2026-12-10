@@ -62,6 +62,24 @@ final class PlainVaultStoreTests: XCTestCase, @unchecked Sendable {
             XCTAssertEqual(try Data(contentsOf: path), original)
         }
     }
+    func testDeleteNoteRemovesOnlyTheChosenMarkdownFileAndIdentity() async throws {
+        try await withVault { store, root in
+            let first = try await create(store, text: "delete me")
+            let second = try written(try await store.createNote(title: "Keep", folder: "Notes", markdown: "keep me"))
+
+            try await store.deleteNote(id: first.note.id)
+
+            XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent(first.note.relativePath).path))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: root.appendingPathComponent(second.note.relativePath).path))
+            let remaining = try await store.scan()
+            XCTAssertEqual(remaining.map(\.id), [second.note.id])
+            do {
+                _ = try await store.readNote(id: first.note.id)
+                XCTFail("Deleted note identity must not remain readable")
+            } catch VaultError.missingNote { }
+        }
+    }
+
     func testCreateWritesARealMarkdownFile() async throws {
         try await withVault { store, root in
             let result = try written(try await store.createNote(title: "Plan", folder: "Projects/Folio"))
