@@ -55,13 +55,7 @@ struct ProjectChooserView: View {
         .background(FolioStyle.canvas)
         .toolbar {
             ToolbarItem(placement: .navigation) {
-                Button { session.destination = .launcher } label: {
-                    Label("Home", systemImage: "house")
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(FolioStyle.gold)
-                .pointerHoverCursor()
-                .help("Go to the Folio home page")
+                FolioHomeButton { session.destination = .launcher }
             }
         }
     }

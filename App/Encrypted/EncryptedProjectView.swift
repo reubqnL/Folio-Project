@@ -56,11 +56,8 @@ struct EncryptedProjectView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            ProjectNavigationControls(
-                onBack: onBack,
-                onHome: onHome
-            )
-            .disabled(controller.isUnlocking)
+            ProjectsBackButton(action: onBack, isEnabled: !controller.isUnlocking)
+            FolioHomeButton(action: onHome, isEnabled: !controller.isUnlocking)
             Image(systemName: "lock.doc.fill").foregroundStyle(FolioStyle.gold)
             VStack(alignment: .leading, spacing: 2) {
                 Text(controller.isUnlocked ? controller.displayName : "Encrypted project").font(.headline)

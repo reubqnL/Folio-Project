@@ -30,7 +30,7 @@ struct LauncherView: View {
                     title: "FolioNotes",
                     subtitle: "Write in a plain local Markdown folder. Other apps can read these files.",
                     detail: "Open or create a plain project",
-                    badge: "Plain Markdown",
+                    badge: nil,
                     symbol: "folder",
                     isPrimary: true
                 ) {
@@ -64,7 +64,7 @@ struct LauncherView: View {
         title: String,
         subtitle: String,
         detail: String,
-        badge: String,
+        badge: String?,
         symbol: String,
         isPrimary: Bool,
         isEnabled: Bool = true,
@@ -84,11 +84,13 @@ struct LauncherView: View {
                             .foregroundStyle(.primary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.82)
-                        Spacer(minLength: 4)
-                        Text(badge)
-                            .font(.caption)
-                            .foregroundStyle(isEnabled ? FolioStyle.gold : .secondary)
-                            .lineLimit(1)
+                        if let badge {
+                            Spacer(minLength: 4)
+                            Text(badge)
+                                .font(.caption)
+                                .foregroundStyle(isEnabled ? FolioStyle.gold : .secondary)
+                                .lineLimit(1)
+                        }
                     }
 
                     Text(subtitle)
