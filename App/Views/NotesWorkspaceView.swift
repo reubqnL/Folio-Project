@@ -52,12 +52,19 @@ struct NotesWorkspaceView: View {
         }
         .toolbar {
             ToolbarItem(placement: .navigation) {
-                Button { session.destination = .projectChooser } label: {
-                    Label("Projects", systemImage: "house")
+                HStack(spacing: 10) {
+                    Button { session.destination = .projectChooser } label: {
+                        Label("Projects", systemImage: "chevron.left")
+                    }
+                    .pointerHoverCursor()
+                    .help("Back to FolioNotes project choices")
+
+                    Button { session.destination = .launcher } label: {
+                        Label("Home", systemImage: "house")
+                    }
+                    .pointerHoverCursor()
+                    .help("Go to the Folio home page")
                 }
-                .pointerHoverCursor()
-                .help("Return to the FolioNotes project choices")
-                .accessibilityLabel("Projects")
             }
             // Only three toolbar items on the right. The previous ten could not
             // fit a normal window, and AppKit hid the overflow behind a chevron;

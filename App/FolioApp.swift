@@ -168,6 +168,13 @@ struct RootView: View {
                                 session.destination = .projectChooser
                             }
                         },
+                        onHome: {
+                            Task {
+                                await session.encrypted.lock()
+                                session.showingEncryptedWorkspace = false
+                                session.destination = .launcher
+                            }
+                        },
                         onImportCurrent: session.project == nil ? nil : { session.preparePlainProjectForEncryptedCopy() },
                         copyIsPreparing: session.preparingEncryptedCopy,
                         copyCompleted: session.encryptedCopyCompleted,

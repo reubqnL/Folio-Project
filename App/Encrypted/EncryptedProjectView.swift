@@ -5,6 +5,7 @@ struct EncryptedProjectView: View {
     @Bindable var controller: EncryptedProjectController
     @FocusState private var isCredentialFocused: Bool
     let onBack: () -> Void
+    let onHome: () -> Void
     let onImportCurrent: (() -> Void)?
     let copyIsPreparing: Bool
     let copyCompleted: Int
@@ -13,11 +14,13 @@ struct EncryptedProjectView: View {
     let onCancelCopy: (() -> Void)?
 
     init(controller: EncryptedProjectController, onBack: @escaping () -> Void,
-         onImportCurrent: (() -> Void)? = nil, copyIsPreparing: Bool = false,
+         onHome: @escaping () -> Void, onImportCurrent: (() -> Void)? = nil,
+         copyIsPreparing: Bool = false,
          copyCompleted: Int = 0, copyTotal: Int = 0, copyMessage: String = "",
          onCancelCopy: (() -> Void)? = nil) {
         self.controller = controller
         self.onBack = onBack
+        self.onHome = onHome
         self.onImportCurrent = onImportCurrent
         self.copyIsPreparing = copyIsPreparing
         self.copyCompleted = copyCompleted
@@ -54,15 +57,26 @@ struct EncryptedProjectView: View {
     private var header: some View {
         HStack(spacing: 12) {
             Button(action: onBack) {
-                Label("Projects", systemImage: "house")
+                Label("Projects", systemImage: "chevron.left")
                     .font(.callout)
                     .foregroundStyle(FolioStyle.gold)
-                    .frame(minWidth: 72, minHeight: 44)
+                    .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .pointerHoverCursor()
-            .help("Return to FolioNotes project choices")
+            .help("Back to FolioNotes project choices")
+            .disabled(controller.isUnlocking)
+            Button(action: onHome) {
+                Label("Home", systemImage: "house")
+                    .font(.callout)
+                    .foregroundStyle(FolioStyle.gold)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .pointerHoverCursor()
+            .help("Go to the Folio home page")
             .disabled(controller.isUnlocking)
             Image(systemName: "lock.doc.fill").foregroundStyle(FolioStyle.gold)
             VStack(alignment: .leading, spacing: 2) {

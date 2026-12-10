@@ -71,37 +71,44 @@ struct LauncherView: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Image(systemName: symbol)
-                        .font(.system(size: 21, weight: .medium))
-                    Spacer()
-                    Text(badge)
-                        .font(.caption)
+            HStack(spacing: 14) {
+                Image(systemName: symbol)
+                    .font(.system(size: 23, weight: .medium))
+                    .foregroundStyle(isEnabled ? FolioStyle.gold : .secondary)
+                    .frame(width: 32)
+
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(title)
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.82)
+                        Spacer(minLength: 4)
+                        Text(badge)
+                            .font(.caption)
+                            .foregroundStyle(isEnabled ? FolioStyle.gold : .secondary)
+                            .lineLimit(1)
+                    }
+
+                    Text(subtitle)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text(detail)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(isEnabled ? FolioStyle.gold : .secondary)
                         .lineLimit(1)
                 }
-                .foregroundStyle(isEnabled ? FolioStyle.gold : .secondary)
-
-                Text(title)
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.82)
-
-                Text(subtitle)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
 
                 Spacer(minLength: 2)
-
-                Text(detail)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(isEnabled ? FolioStyle.gold : .secondary)
-                    .lineLimit(2)
+                Image(systemName: "chevron.right")
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(.secondary)
             }
-            .padding(18)
-            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 170, alignment: .leading)
+            .padding(16)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 124, alignment: .leading)
             .background(isPrimary ? FolioStyle.gold.opacity(0.075) : Color.white.opacity(0.025))
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .overlay {
