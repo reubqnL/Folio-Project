@@ -18,18 +18,18 @@ struct LauncherView: View {
                 .accessibilityLabel("Folio")
 
             VStack(spacing: 8) {
-                Text("Your projects")
+                Text("Choose a workspace")
                     .font(.system(size: 32, weight: .semibold))
-                Text("Choose where Folio keeps your notes.")
+                Text("Open your notes or choose a project type.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
 
             VStack(spacing: 14) {
                 projectChoice(
-                    title: "Plain project",
-                    subtitle: "A local folder of Markdown notes. Other apps can read these files.",
-                    detail: "Open or create a project folder",
+                    title: "FolioNotes",
+                    subtitle: "Write in a plain local Markdown folder. Other apps can read these files.",
+                    detail: "Open or create a plain project",
                     symbol: "folder",
                     isPrimary: true
                 ) {
@@ -38,7 +38,7 @@ struct LauncherView: View {
 
                 projectChoice(
                     title: "Encrypted project",
-                    subtitle: "A separate encrypted file (.rdm). Experimental; not for sensitive material.",
+                    subtitle: "An encrypted-notes preview in one .rdm file. Experimental; not for sensitive material.",
                     detail: "Open or create an encrypted project",
                     symbol: "lock.doc",
                     isPrimary: false
@@ -46,6 +46,14 @@ struct LauncherView: View {
                     session.openEncryptedWorkspace()
                 }
 
+                projectChoice(
+                    title: "FolioDev",
+                    subtitle: "Connect your plans to the code.",
+                    detail: "Coming later",
+                    symbol: "chevron.left.forwardslash.chevron.right",
+                    isPrimary: false,
+                    isEnabled: false
+                ) {}
             }
             .frame(maxWidth: 620)
 
@@ -66,6 +74,7 @@ struct LauncherView: View {
         detail: String,
         symbol: String,
         isPrimary: Bool,
+        isEnabled: Bool = true,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -104,8 +113,10 @@ struct LauncherView: View {
             .contentShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
-        .pointerHoverCursor()
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.56)
+        .pointerHoverCursor(enabled: isEnabled)
         .accessibilityLabel("\(title). \(detail)")
-        .accessibilityHint(subtitle)
+        .accessibilityHint(isEnabled ? subtitle : "Coming in a future release")
     }
 }

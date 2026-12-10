@@ -355,7 +355,7 @@ struct EncryptedProjectView: View {
                     .font(.callout.weight(.semibold))
                 Spacer()
             }
-            Text("Unsaved drafts held in the encrypted local working copy. The editor shows one at a time; open another to switch to it. Each joins the project only when you approve a checkpoint.")
+            Text("Folio keeps unfinished drafts here if you leave them open. Save a note to add its changes to the project.")
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             ForEach(controller.preservedDraftsNewestFirst) { draft in
@@ -421,7 +421,7 @@ struct EncryptedProjectView: View {
 
             // This short status stays visible; the technical explanation is
             // tucked away unless someone needs to understand storage details.
-            Text(controller.durabilitySummary)
+            Text(controller.userFacingSaveStatus)
                 .font(.caption).foregroundStyle(FolioStyle.gold)
                 .help(controller.durabilityExplanation)
             if let notice = controller.notice {
@@ -436,7 +436,7 @@ struct EncryptedProjectView: View {
             }
 
             HStack {
-                TextField("Search notes", text: $controller.query)
+                TextField("Filter notes (optional)", text: $controller.query)
                     .textFieldStyle(.roundedBorder)
                     .onSubmit { Task { await controller.search() } }
                     .onChange(of: controller.query) { controller.searchQueryDidChange() }
@@ -465,10 +465,23 @@ struct EncryptedProjectView: View {
                     }
                     .overlay {
                         if controller.visibleNotes.isEmpty {
-                            ContentUnavailableView(
-                                controller.hasSearched ? "No matching notes" : "No notes yet",
-                                systemImage: "doc.text"
-                            )
+                            ContentUnavailableView {
+                                Label(
+                                    controller.hasSearched ? "No matching notes" : "No notes yet",
+                                    systemImage: "doc.text"
+                                )
+                            } description: {
+                                Text(controller.hasSearched
+                                     ? "Change or clear the filter to see other notes."
+                                     : "Choose New note above to create your first note.")
+                            } actions: {
+                                if controller.hasSearched {
+                                    Button("Clear filter") {
+                                        controller.query = ""
+                                        controller.searchQueryDidChange()
+                                    }
+                                }
+                            }
                         }
                     }
                     .frame(minWidth: 240)
@@ -502,13 +515,13 @@ struct EncryptedProjectView: View {
                             .onChange(of: controller.draftPath) { controller.draftTextDidChange() }
                         Spacer()
                         Button("Discard") { controller.cancelEditing() }
-                        Button(controller.isCheckpointing ? "Writing…" : "Write encrypted checkpoint") {
+                        Button(controller.isCheckpointing ? "Saving…" : "Save note") {
                             Task { await controller.checkpointDraft() }
                         }
                         .buttonStyle(.borderedProminent)
                         .disabled(controller.isCheckpointing)
                     }
-                    Text("This is an explicit draft. It is kept in the encrypted local working copy and joins the project only when you approve the checkpoint.")
+                    Text("Folio keeps a protected local draft as you edit. Save note writes your changes into the project file.")
                         .font(.caption).foregroundStyle(.secondary)
                     TextEditor(text: $controller.draftMarkdown)
                         .font(.system(.body, design: .monospaced))

@@ -138,7 +138,7 @@ final class EncryptedProjectController {
     /// opening a different draft is refused rather than silently losing it.
     var draftSwitchBlockedReason: String? {
         guard hasDraft, draftHasUnsavedChanges, !draftStagedConfirmed else { return nil }
-        return "This draft has text that is not yet confirmed in the encrypted working copy. Approve a checkpoint, or discard it, before opening another draft."
+        return "This draft is still being saved securely. Wait a moment, or save it before opening another draft."
     }
 
     /// Initial placeholder path for a new draft; empty content with this path
@@ -191,6 +191,21 @@ final class EncryptedProjectController {
         "\(draftCopyLabel) · \(checkpointState.label) · \(VaultRemoteState.unavailable.label)"
     }
 
+    /// Plain-language status for the main editor. The checkpoint and storage
+    /// terminology stays in the optional detail disclosure below.
+    var userFacingSaveStatus: String {
+        if let checkpointFailure, hasDraft, draftHasUnsavedChanges {
+            return "Save failed · draft preserved securely"
+        }
+        if isCheckpointing { return "Saving note…" }
+        guard hasDraft else { return "All notes saved" }
+        if isStagingDraft { return "Saving encrypted draft…" }
+        if !draftHasUnsavedChanges { return "No unsaved changes" }
+        return draftStagedConfirmed
+            ? "Draft saved securely · save note to finish"
+            : "Draft not saved yet"
+    }
+
     var durabilityExplanation: String {
         draftCopyExplanation + "\n\n" + checkpointState.explanation + "\n\n" + VaultRemoteState.unavailable.explanation
     }
@@ -206,7 +221,7 @@ final class EncryptedProjectController {
         draftStagedConfirmed = false
         checkpointFailure = nil
         errorMessage = nil
-        notice = "New encrypted note is a draft. It stays in the encrypted local working copy until you choose Write encrypted checkpoint."
+        notice = "New note started. Folio keeps a protected local draft as you write; choose Save note to add it to the encrypted project."
     }
 
     func beginEditingSelectedNote() {
@@ -220,7 +235,7 @@ final class EncryptedProjectController {
         draftStagedConfirmed = false
         checkpointFailure = nil
         errorMessage = nil
-        notice = "Draft only. It stays in the encrypted local working copy until you choose Write encrypted checkpoint."
+        notice = "Editing a draft. Choose Save note to add your changes to the encrypted project."
     }
 
     func cancelEditing() {
@@ -338,7 +353,7 @@ final class EncryptedProjectController {
             self.draftNoteID = nil
             self.draftPath = ""
             self.draftMarkdown = ""
-            notice = "Encrypted checkpoint written and search refreshed."
+            notice = "Note saved to the encrypted project."
             await refreshPreservedDrafts()
             await search()
         } catch {
@@ -564,7 +579,7 @@ final class EncryptedProjectController {
             project = try await opened.currentProject()
             clearCredentials()
             phase = .unlocked
-            notice = "Unlocked in memory. Unsaved drafts and the derived search index persist only in encrypted local storage; no plaintext project bytes are written."
+            notice = "Project unlocked. Your notes are ready; drafts and search data stay encrypted on this Mac."
             searchHits = []
             hasSearched = false
             searchGeneration = UUID()
@@ -718,7 +733,7 @@ final class EncryptedProjectController {
         }
         draftPath = draft.path
         draftMarkdown = draft.markdown
-        notice = "Opened a preserved draft from the encrypted working copy. It still joins the project only when you approve a checkpoint."
+        notice = "Opened a saved draft. Use Save note when you’re ready to add it to the project."
     }
 
     /// Removes one preserved draft from the encrypted working copy.
