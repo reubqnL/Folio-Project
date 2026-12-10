@@ -10,8 +10,10 @@ struct ProjectsBackButton: View {
         Button(action: action) {
             Image(systemName: "chevron.left")
                 .font(.system(size: 15, weight: .semibold))
-                .frame(width: 32, height: 32)
-                .contentShape(Rectangle())
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(Color.white.opacity(0.11)))
+                .overlay(Circle().stroke(Color.white.opacity(0.09), lineWidth: 1))
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .foregroundStyle(FolioStyle.gold)
@@ -29,9 +31,11 @@ struct FolioHomeButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "house.fill")
-                .font(.system(size: 15, weight: .semibold))
-                .frame(width: 32, height: 32)
-                .contentShape(Rectangle())
+                .font(.system(size: 16, weight: .semibold))
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(Color.white.opacity(0.11)))
+                .overlay(Circle().stroke(Color.white.opacity(0.09), lineWidth: 1))
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .foregroundStyle(FolioStyle.gold)
