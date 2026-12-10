@@ -240,7 +240,7 @@ struct RoadmapView: View {
                                                 .contentShape(Rectangle())
                                         }
                                         .buttonStyle(.plain)
-                                        .pointerHoverCursor()
+                                        .handHoverCursor()
                                         .frame(width: 210, alignment: .leading)
                                         ZStack(alignment: .leading) {
                                             HStack(spacing: 0) {
@@ -297,6 +297,7 @@ struct RoadmapView: View {
                 }.padding(12).frame(width: 235)
             }
         }
+        .pointerHoverCursor()
     }
 
     /// The items a board column actually displays. The column header used to
@@ -426,11 +427,26 @@ struct RoadmapView: View {
                 }
                 Picker("Add prerequisite", selection: $prerequisite) {
                     Text("Choose item…").tag(UUID?.none)
-                    ForEach(planning.document.items.filter { $0.id != item.id }) { candidate in Text(candidate.title).tag(Optional(candidate.id)) }
-                }.labelsHidden()
+                    ForEach(planning.document.items.filter { candidate in
+                        candidate.id != item.id && !planning.document.dependencies.contains {
+                            $0.predecessor == candidate.id && $0.successor == item.id
+                        }
+                    }) { candidate in
+                        Text(candidate.title).tag(Optional(candidate.id))
+                    }
+                }
+                .labelsHidden()
                 Button("Add Dependency") {
-                    if let prerequisite { Task { _ = await planning.submit(.addDependency(.init(predecessor: prerequisite, successor: item.id))) } }
-                }.disabled(prerequisite == nil)
+                    guard let prerequisite else { return }
+                    let edit = RoadmapEdit.addDependency(.init(predecessor: prerequisite, successor: item.id))
+                    Task {
+                        if await planning.submit(edit), planning.pendingProposal == nil {
+                            self.prerequisite = nil
+                        }
+                    }
+                }
+                .handHoverCursor()
+                .disabled(prerequisite == nil || planning.isSaving || planning.pendingProposal != nil)
                 Text("Day-level finish-to-start: same-day handoff is allowed. Changes are never automatically cascaded through the project.")
                     .font(.caption2).foregroundStyle(.secondary)
             }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
