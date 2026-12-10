@@ -28,7 +28,9 @@ struct RoadmapView: View {
                     .accessibilityLabel("Redo roadmap change")
                     .disabled(!planning.history.canRedo || planning.hasUnwrittenChanges)
                     .fixedSize()
-                Button("New Item…") { planning.beginNew() }.buttonStyle(.borderedProminent).disabled(planning.snapshot == nil || planning.isSaving)
+                Button("Add task") { planning.beginNew() }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(planning.snapshot == nil || planning.isSaving)
                     .fixedSize()
             }.padding(18)
             Divider()
@@ -54,6 +56,16 @@ struct RoadmapView: View {
             }
             if planning.snapshot == nil {
                 ContentUnavailableView("Roadmap unavailable", systemImage: "calendar", description: Text("Open a project or resolve its metadata error. No empty replacement file is created automatically."))
+            } else if planning.document.items.isEmpty {
+                ContentUnavailableView {
+                    Label("Start your roadmap", systemImage: "calendar")
+                } description: {
+                    Text("Add one task to begin. You can add dates, details or note links later.")
+                } actions: {
+                    Button("Add your first task") { planning.beginNew() }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(planning.isSaving)
+                }
             } else {
                 HStack(spacing: 0) {
                     Group { if planning.presentation == .timeline { timeline } else { board } }

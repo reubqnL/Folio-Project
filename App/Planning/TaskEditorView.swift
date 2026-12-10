@@ -15,71 +15,162 @@ struct TaskEditorView: View {
     @State private var links = Set<UUID>()
     @State private var message: String?
     @State private var creating = false
+    @State private var showAdvancedOptions = false
     @State private var newID = UUID()
     @FocusState private var titleFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(request.item == nil ? "New roadmap item" : "Edit roadmap item").font(.title2.weight(.semibold))
-            ScrollView {
-                Form {
-                    TextField("Title", text: $title).focused($titleFocused)
-                    Picker("Type", selection: $kind) { Text("Task").tag(RoadmapItemKind.task); Text("Milestone").tag(RoadmapItemKind.milestone) }
-                    Picker("Status", selection: $status) { ForEach(RoadmapStatus.allCases, id: \.self) { Text($0.title).tag($0) } }
-                    TextField("Start · YYYY-MM-DD", text: $start)
-                    TextField("Due · YYYY-MM-DD", text: $due)
-                    Text("Dates are calendar days. Leave both blank for the Unscheduled tray. Folio never invents dates.")
-                        .font(.caption).foregroundStyle(.secondary)
-                    VStack(alignment: .leading) {
-                        Text("Details").font(.caption)
-                        TextEditor(text: $detail).font(.body).frame(height: 110)
-                    }
-                    Section("Linked notes") {
-                        if session.notes.isEmpty { Text("Create a Markdown note first to link it.").foregroundStyle(.secondary) }
-                        ForEach(session.notes) { note in
-                            Toggle(isOn: Binding(get: { links.contains(note.id) }, set: { selected in
-                                if selected { links.insert(note.id) } else { links.remove(note.id) }
-                            })) {
-                                VStack(alignment: .leading) { Text(note.title); Text(note.relativePath).font(.caption2).foregroundStyle(.secondary) }
-                            }
-                        }
-                    }
-                }.formStyle(.grouped)
-            }
-            if let message { Text(message).font(.caption).foregroundStyle(.orange) }
-            HStack {
-                Spacer()
-                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).disabled(creating)
-                Button(request.item == nil ? "Create Item" : "Review & Save") { save() }
-                    .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
-                    .disabled(creating || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        Group {
+            if request.item == nil {
+                quickCreate
+            } else {
+                editForm
             }
         }
-        .padding(24).frame(width: 610, height: 660)
         .interactiveDismissDisabled(creating)
         .onAppear {
             if let item = request.item {
-                title = item.title; detail = item.detail; status = item.status; kind = item.kind
-                start = item.start?.description ?? ""; due = item.due?.description ?? ""; links = Set(item.linkedNoteIDs)
+                title = item.title
+                detail = item.detail
+                status = item.status
+                kind = item.kind
+                start = item.start?.description ?? ""
+                due = item.due?.description ?? ""
+                links = Set(item.linkedNoteIDs)
             }
             titleFocused = true
         }
     }
+
+    /// The first task needs only a name. Advanced fields stay available, but
+    /// they do not block someone from getting a useful roadmap started.
+    private var quickCreate: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Add a task")
+                .font(.title2.weight(.semibold))
+            Text("It’ll start in Backlog. Add dates, details or linked notes later if you need them.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if showAdvancedOptions {
+                ScrollView { itemFields }
+                    .frame(height: 360)
+            } else {
+                TextField("Task name", text: $title)
+                    .textFieldStyle(.roundedBorder)
+                    .focused($titleFocused)
+            }
+
+            if let message {
+                Text(message).font(.caption).foregroundStyle(.orange)
+            }
+
+            HStack {
+                Button(showAdvancedOptions ? "Fewer options" : "More options…") {
+                    showAdvancedOptions.toggle()
+                }
+                Spacer()
+                Button("Cancel") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                    .disabled(creating)
+                Button(kind == .task ? "Add task" : "Add milestone") { save() }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(creating || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(24)
+        .frame(width: 520, height: showAdvancedOptions ? 590 : 250)
+    }
+
+    private var editForm: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Edit roadmap item")
+                .font(.title2.weight(.semibold))
+            ScrollView { itemFields }
+            if let message {
+                Text(message).font(.caption).foregroundStyle(.orange)
+            }
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                    .disabled(creating)
+                Button("Save changes") { save() }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(creating || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(24)
+        .frame(width: 610, height: 660)
+    }
+
+    private var itemFields: some View {
+        Form {
+            TextField("Title", text: $title).focused($titleFocused)
+            Picker("Type", selection: $kind) {
+                Text("Task").tag(RoadmapItemKind.task)
+                Text("Milestone").tag(RoadmapItemKind.milestone)
+            }
+            Picker("Status", selection: $status) {
+                ForEach(RoadmapStatus.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            TextField("Start · YYYY-MM-DD", text: $start)
+            TextField("Due · YYYY-MM-DD", text: $due)
+            Text("Dates are optional. Leave both blank to keep the item unscheduled.")
+                .font(.caption).foregroundStyle(.secondary)
+            VStack(alignment: .leading) {
+                Text("Details").font(.caption)
+                TextEditor(text: $detail).font(.body).frame(height: 110)
+            }
+            Section("Linked notes") {
+                if session.notes.isEmpty {
+                    Text("Create a Markdown note first to link it.").foregroundStyle(.secondary)
+                }
+                ForEach(session.notes) { note in
+                    Toggle(isOn: Binding(get: { links.contains(note.id) }, set: { selected in
+                        if selected { links.insert(note.id) } else { links.remove(note.id) }
+                    })) {
+                        VStack(alignment: .leading) {
+                            Text(note.title)
+                            Text(note.relativePath).font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
     private func save() {
         do {
             let startDay = start.trimmingCharacters(in: .whitespacesAndNewlines)
             let dueDay = due.trimmingCharacters(in: .whitespacesAndNewlines)
-            let item = RoadmapItem(id: request.item?.id ?? newID, title: title.trimmingCharacters(in: .whitespacesAndNewlines),
-                detail: detail, status: status, kind: kind,
-                start: startDay.isEmpty ? nil : try CivilDay(startDay), due: dueDay.isEmpty ? nil : try CivilDay(dueDay),
-                linkedNoteIDs: links.sorted { $0.uuidString < $1.uuidString })
+            let item = RoadmapItem(
+                id: request.item?.id ?? newID,
+                title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+                detail: detail,
+                status: status,
+                kind: kind,
+                start: startDay.isEmpty ? nil : try CivilDay(startDay),
+                due: dueDay.isEmpty ? nil : try CivilDay(dueDay),
+                linkedNoteIDs: links.sorted { $0.uuidString < $1.uuidString }
+            )
             let edit: RoadmapEdit = request.item == nil ? .create(item) : .update(item)
             creating = true
             Task { @MainActor in
                 defer { creating = false }
-                if await planning.submit(edit, base: request.base) { planning.selectedIDs = [item.id]; dismiss() }
-                else { message = planning.failure }
+                if await planning.submit(edit, base: request.base) {
+                    planning.selectedIDs = [item.id]
+                    dismiss()
+                } else {
+                    message = planning.failure
+                }
             }
-        } catch { message = error.localizedDescription }
+        } catch {
+            message = error.localizedDescription
+        }
     }
 }
