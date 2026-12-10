@@ -20,18 +20,28 @@ public actor RDMProjectSession {
     private let store: RDMFileStore
     private var index: EncryptedWorkingIndex
     private let working: RDMWorkingStore
+    private let testHooks: RDMTestHooks?
     private var closed = false
 
-    private init(store: RDMFileStore, index: EncryptedWorkingIndex, working: RDMWorkingStore) {
+    private init(store: RDMFileStore, index: EncryptedWorkingIndex, working: RDMWorkingStore,
+                 testHooks: RDMTestHooks? = nil) {
         self.fileURL = store.fileURL
         self.store = store
         self.index = index
         self.working = working
+        self.testHooks = testHooks
     }
 
     public static func create(at fileURL: URL, project: RDMProjectPayload,
                               passphrase: String) async throws -> RDMCreatedProjectSession {
-        let created = try await RDMFileStore.create(at: fileURL, project: project, passphrase: passphrase)
+        try await create(at: fileURL, project: project, passphrase: passphrase, testHooks: nil)
+    }
+
+    /// Internal overload keeps deterministic fault injection out of the public API.
+    static func create(at fileURL: URL, project: RDMProjectPayload,
+                       passphrase: String, testHooks: RDMTestHooks?) async throws -> RDMCreatedProjectSession {
+        let created = try await RDMFileStore.create(at: fileURL, project: project,
+                                                     passphrase: passphrase, testHooks: testHooks)
         do {
             let working = try await created.store.makeWorkingStore()
             do {
@@ -40,8 +50,8 @@ public actor RDMProjectSession {
                 // Derived cache; its failure is never project-data loss. The
                 // next open falls back to the in-memory rebuild.
                 try? await working.writeIndexCache(snapshotID: snapshotID, notes: project.notes)
-                return .init(session: .init(store: created.store, index: index, working: working),
-                             recoveryCode: created.recoveryCode)
+                return .init(session: .init(store: created.store, index: index, working: working,
+                                           testHooks: testHooks), recoveryCode: created.recoveryCode)
             } catch {
                 await working.close()
                 throw error
@@ -135,6 +145,7 @@ public actor RDMProjectSession {
         // archive. If preparation fails, both the file and current index remain.
         let replacement = try await Self.makeIndex(store: store, project: next)
         do {
+            try await testHooks?.reach(.sessionCheckpointPrepared)
             let sealed = try await store.checkpoint(next)
             await index.close()
             index = replacement
