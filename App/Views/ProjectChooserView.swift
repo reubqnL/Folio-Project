@@ -112,6 +112,7 @@ struct ProjectChooserView: View {
             .buttonStyle(.borderedProminent)
             .disabled(session.isOpening)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .handHoverCursor(enabled: !session.isOpening)
 
             Button(createTitle) {
                 if isEncrypted {
@@ -123,6 +124,7 @@ struct ProjectChooserView: View {
             .buttonStyle(.bordered)
             .disabled(session.isOpening)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .handHoverCursor(enabled: !session.isOpening)
         }
         .padding(18)
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 240, alignment: .topLeading)

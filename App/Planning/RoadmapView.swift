@@ -138,7 +138,7 @@ struct RoadmapView: View {
                 Button { planning.shiftWindow(-14) } label: { Image(systemName: "chevron.left") }
                     .help("Show earlier dates")
                     .accessibilityLabel("Show earlier dates")
-                    .pointerHoverCursor()
+                    .handHoverCursor()
                 Button {
                     showingTimelineCalendar.toggle()
                 } label: {
@@ -169,19 +169,20 @@ struct RoadmapView: View {
                                 planning.windowStart = .today()
                                 showingTimelineCalendar = false
                             }
+                            .handHoverCursor()
                         }
                     }
                     .padding(12)
                     .frame(width: 310)
                 }
                 .help("Choose the first day shown in the timeline")
-                .pointerHoverCursor()
+                .handHoverCursor()
                 Button { planning.shiftWindow(14) } label: { Image(systemName: "chevron.right") }
                     .help("Show later dates")
                     .accessibilityLabel("Show later dates")
-                    .pointerHoverCursor()
+                    .handHoverCursor()
                 Button("Today") { planning.windowStart = .today() }
-                    .pointerHoverCursor()
+                    .handHoverCursor()
                 Spacer()
                 Picker("Window", selection: $planning.windowDays) {
                     Text("6 weeks").tag(42)
