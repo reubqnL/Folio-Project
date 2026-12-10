@@ -1,69 +1,102 @@
-FOLIO SOURCE-AVAILABLE LICENCE
-Version 0.1
+# FOLIO SOURCE-AVAILABLE LICENCE
+**Version 0.2**
 
 Copyright (c) 2026, reubqnL. All rights reserved.
 
 Folio is publicly available for inspection and personal use, subject to the following terms.
 
-1. PERMITTED USE
+## 1. PERMITTED USE
 
 You may:
+
 - View and download the publicly available Folio source code.
-- Use Folio for personal purposes.
+- Use Folio for personal, non-commercial purposes without charge.
 - Modify your private copy of Folio for personal use.
 - Develop independent plugins, extensions and add-ons for Folio.
-- Submit contributions to the official Folio project.
+- Submit contributions to the official Folio project, subject to the applicable contribution terms.
 
-2. RESTRICTED USE
+## 2. COMMERCIAL AND PROFESSIONAL USE
+
+A separate written commercial licence is required for any business, professional, organisational or other commercial use of Folio.
+
+This requirement applies regardless of:
+
+- The size of the business or organisation.
+- Whether the organisation generates revenue from using Folio.
+- Whether the organisation uses free or paid Folio features.
+- Whether the organisation uses an unmodified or modified version of Folio.
+
+Personal, non-commercial use remains free.
+
+Commercial licensing terms, including permitted users, devices, updates and payment arrangements, are established in a separate Commercial Licence Agreement.
+
+## 3. RESTRICTED USE AND REDISTRIBUTION
 
 Without prior written permission from the Folio copyright holder, you may not:
+
 - Redistribute modified versions of Folio.
 - Sell or commercially distribute modified versions of Folio.
 - Incorporate Folio source code into unrelated applications for distribution.
 - Claim ownership of Folio's original source code or intellectual property.
 - Present an independently developed fork as an official Folio product.
-
-3. FORKS AND COMMERCIAL USE
+- Use Folio's name, logo or official branding in a way that implies official endorsement or affiliation without permission.
 
 Permission is required before distributing a modified version of Folio.
 
+## 4. FORKS AND COMMERCIAL DISTRIBUTION
+
 Approved forks must:
-- Retain Folio in their product name.
+
+- Retain Folio in their product name, where required by their written permission agreement.
 - Preserve appropriate Folio attribution.
 - Clearly identify themselves as independently developed.
 - Comply with their individual written permission agreement.
 
-Commercial forks are subject to a separate agreement. The proposed standard revenue arrangement is 70% to the fork developer and 30% to Folio.
+Commercial forks are subject to a separate agreement with the Folio copyright holder.
 
-4. PLUGINS AND EXTENSIONS
+## 5. PLUGINS AND EXTENSIONS
 
 Plugins and extensions may be free or paid and may use open-source or closed-source licensing.
 
 Publishing or selling plugins through the official Folio Marketplace requires acceptance of a separate Marketplace Developer Agreement.
 
-5. CONTRIBUTIONS
+This section does not grant permission to redistribute Folio itself.
+
+## 6. CONTRIBUTIONS
 
 Submitting a contribution does not automatically transfer copyright ownership to Folio.
 
-Accepted contributions intended to become Folio property require a separate written copyright assignment.
+Contributors retain copyright in their contributions, subject to the terms of a separate Contributor Licence Agreement where applicable.
 
-6. BRANDING
+Accepted contributions must be covered by an agreement granting Folio the necessary perpetual, irrevocable rights to use, reproduce, modify, distribute and commercially license those contributions.
+
+## 7. BRANDING
 
 Folio retains ownership of its name, logo, icons and official branding.
 
 Permission to use Folio branding does not constitute official endorsement or support.
 
-7. DISCLAIMER
+Nothing in this licence grants an independent fork or third party ownership of Folio's branding.
+
+## 8. THIRD-PARTY COMPONENTS
+
+Third-party libraries, dependencies and other components included with Folio remain subject to their respective licences.
+
+Nothing in this licence overrides the terms of those licences.
+
+Appropriate third-party copyright notices and licence information must be preserved.
+
+## 9. DISCLAIMER
 
 Folio is provided without guarantees to the maximum extent permitted by applicable law.
 
 Nothing in this licence excludes liability or consumer rights that cannot legally be excluded.
 
-8. GOVERNING LAW
+## 10. GOVERNING LAW
 
 This licence is intended to be governed by the laws of England and Wales, subject to applicable mandatory legal requirements.
 
-9. CONTACT
+## 11. CONTACT
 
 For licensing, commercial use, fork permissions or other enquiries:
 
