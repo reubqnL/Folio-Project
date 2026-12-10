@@ -22,6 +22,13 @@ struct ProjectChooserView: View {
                 Spacer(minLength: 28)
 
                 VStack(spacing: 8) {
+                    Image("FolioLogo")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 76, height: 76)
+                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .accessibilityLabel("Folio")
+
                     Text("FolioNotes")
                         .font(.system(size: 30, weight: .semibold))
                     Text("Open a project or start a new one.")
