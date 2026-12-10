@@ -235,7 +235,7 @@ struct RoadmapView: View {
                             ForEach(projection.rows) { row in
                                 if let item = planning.document.items.first(where: { $0.id == row.id }) {
                                     HStack(spacing: 0) {
-                                        Button { planning.select(item.id) } label: {
+                                        Button { planning.select(item.id, extending: true) } label: {
                                             HStack { Image(systemName: planning.selectedIDs.contains(item.id) ? "checkmark.circle.fill" : "circle"); Text(item.title).lineLimit(1); Spacer(minLength: 0) }
                                                 .contentShape(Rectangle())
                                         }
@@ -403,7 +403,7 @@ struct RoadmapView: View {
                 Text(item.title).font(.title3.weight(.semibold))
                 Text(item.status.title).foregroundStyle(statusColor(item.status))
                 Text(scheduleLabel(item)).font(.caption).foregroundStyle(.secondary)
-                if !item.detail.isEmpty { Text(item.detail).font(.callout).textSelection(.enabled) }
+                if !item.detail.isEmpty { Text(item.detail).font(.callout) }
                 Button("Edit Item…") { planning.beginEdit(item.id) }
                 Button("Inspect Connections") { session.focusGraph(.task(item.id)) }
                 Divider()
