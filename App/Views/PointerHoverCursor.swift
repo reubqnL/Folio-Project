@@ -11,9 +11,12 @@ private struct HoverCursorModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onHover { hovering in
+            .onContinuousHover { phase in
                 guard isEnabled else { return }
-                (hovering ? cursor : NSCursor.arrow).set()
+                switch phase {
+                case .active(_): cursor.set()
+                case .ended: NSCursor.arrow.set()
+                }
             }
             .onDisappear {
                 if isEnabled { NSCursor.arrow.set() }
