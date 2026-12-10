@@ -98,17 +98,9 @@ xattr -cr "$APP" 2>/dev/null || true
 codesign --verify --deep --strict "$APP"
 
 # `open` normally activates an already-running app instead of replacing its
-# process. Quit the development build first so a rebuild cannot appear to have
-# had no effect. Folio's normal quit flow still protects any unsaved work.
-if /usr/bin/osascript <<'APPLESCRIPT' >/dev/null 2>&1
-if application id "com.example.folio.development" is running then
-    tell application id "com.example.folio.development" to quit
-end if
-APPLESCRIPT
-then
-  :
-fi
-
-printf '\nLaunching %s\n' "$APP"
-open "$APP"
+# process, which can make a rebuild look unchanged. Launch a fresh development
+# instance so the newly built UI is definitely the one brought to the front;
+# leave any existing instance alone so it can protect unsaved work.
+printf '\nLaunching a fresh instance of %s\n' "$APP"
+open -n "$APP"
 printf 'Ad-hoc signing is only for local development: no Developer ID, notarization, installer or production security approval is implied.\n'
