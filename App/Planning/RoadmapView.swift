@@ -401,7 +401,9 @@ struct RoadmapView: View {
                 Text(scheduleLabel(item)).font(.caption).foregroundStyle(.secondary)
                 if !item.detail.isEmpty { Text(item.detail).font(.callout) }
                 Button("Edit Item…") { planning.beginEdit(item.id) }
+                    .pointerHoverCursor()
                 Button("Inspect Connections") { session.focusGraph(.task(item.id)) }
+                    .pointerHoverCursor()
                 Divider()
                 Text("LINKED NOTES").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                 ForEach(item.linkedNoteIDs, id: \.self) { id in
@@ -411,20 +413,23 @@ struct RoadmapView: View {
                         .disabled(note == nil)
                 }
                 Divider()
-                Text("PREREQUISITES").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                Text("MUST HAPPEN FIRST").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                 ForEach(planning.document.dependencies.filter { $0.successor == item.id }) { dependency in
                     HStack {
                         Text(planning.document.items.first { $0.id == dependency.predecessor }?.title ?? "Missing item").font(.callout)
                         Spacer()
-                        Button { Task { _ = await planning.submit(.removeDependency(dependency.id)) } } label: { Image(systemName: "minus.circle") }.buttonStyle(.plain).help("Remove prerequisite")
+                        Button { Task { _ = await planning.submit(.removeDependency(dependency.id)) } } label: { Image(systemName: "minus.circle") }
+                            .buttonStyle(.plain)
+                            .pointerHoverCursor()
+                            .help("Remove prerequisite")
                             .accessibilityLabel("Remove prerequisite \(planning.document.items.first { $0.id == dependency.predecessor }?.title ?? "missing item")")
                     }
                 }
-                Text("Choose the task that must happen first, then add it as a prerequisite.")
+                Text("Choose a task that must finish before \(item.title) can start.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Picker("Prerequisite", selection: $prerequisite) {
+                Picker("Task to finish first", selection: $prerequisite) {
                     Text("Choose item…").tag(UUID?.none)
                     ForEach(planning.document.items.filter { candidate in
                         candidate.id != item.id && !planning.document.dependencies.contains {
@@ -435,7 +440,8 @@ struct RoadmapView: View {
                     }
                 }
                 .pickerStyle(.menu)
-                Button("Add Dependency") {
+                .pointerHoverCursor()
+                Button("Add prerequisite") {
                     guard let prerequisite else { return }
                     let edit = RoadmapEdit.addDependency(.init(predecessor: prerequisite, successor: item.id))
                     Task {
@@ -444,19 +450,21 @@ struct RoadmapView: View {
                         }
                     }
                 }
-                .handHoverCursor()
-                .help(prerequisite == nil ? "Choose a prerequisite item first" : "Add the selected prerequisite")
+                .pointerHoverCursor()
+                .help(prerequisite == nil ? "Choose a task to finish first" : "Add the selected prerequisite")
                 .disabled(prerequisite == nil || planning.isSaving || planning.pendingProposal != nil)
                 Text("Day-level finish-to-start: same-day handoff is allowed. Changes are never automatically cascaded through the project.")
                     .font(.caption2).foregroundStyle(.secondary)
             }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
-        }.background(FolioStyle.sidebar)
+        }
+        .background(FolioStyle.sidebar)
+        .pointerHoverCursor()
     }
     private func repairPanel(_ proposal: RoadmapProposal) -> some View {
         VStack(alignment: .leading, spacing: 9) {
-            Text("Review the proposed roadmap change").font(.headline)
+            Text("Review this change").font(.headline)
             let changed = proposal.document.items.filter { item in planning.document.items.first { $0.id == item.id } != item }
-            Text("\(changed.count) item(s) change; proposed dependencies: \(proposal.document.dependencies.count). Nothing is applied by a repair button alone.")
+            Text("Tasks changed: \(changed.count) · Prerequisite rules after change: \(proposal.document.dependencies.count). Nothing is saved until you apply it.")
                 .font(.caption).foregroundStyle(.secondary)
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
@@ -485,7 +493,7 @@ struct RoadmapView: View {
         case .removeDependency(let id):
             if let edge = document.dependencies.first(where: { $0.id == id }) { return "Preview removal: \(title(edge.predecessor)) → \(title(edge.successor))" }
             return "Preview removing invalid dependency"
-        case .startNoEarlier(let id, let day): return "Preview moving \(title(id)) to \(day) or later"
+        case .startNoEarlier(let id, let day): return "Preview moving \(title(id)) to \(RoadmapDateFormat.display(day)) or later"
         case .swapDates(let id): return "Preview swapping dates for \(title(id))"
         case .collapseMilestone(let id): return "Preview making \(title(id)) a single-day milestone"
         }

@@ -88,11 +88,12 @@ public enum PlanningIssue: Equatable, Sendable {
         case .title: "Give every item a non-empty title within the size limit."
         case .reversedDates: "An item's start date is later than its due date."
         case .invalidMilestone: "A milestone must be a single day, not a duration."
-        case .missingEndpoint: "A dependency refers to an item that is missing."
-        case .selfDependency: "An item cannot depend on itself."
-        case .duplicateDependency: "That prerequisite relationship already exists."
-        case .cycle(let ids): "A dependency loop connects \(ids.count) items. Remove a relationship to break it."
-        case .dateConflict(_, _, _, let date): "A successor starts before its prerequisite finishes. Earliest calendar-day start: \(date)."
+        case .missingEndpoint: "A task prerequisite refers to an item that is missing."
+        case .selfDependency: "A task cannot be a prerequisite of itself."
+        case .duplicateDependency: "This task is already listed as a prerequisite."
+        case .cycle(let ids): "These \(ids.count) tasks depend on one another in a loop. Remove one prerequisite to break the loop."
+        case .dateConflict(_, _, _, let date):
+            "This task must start on or after its prerequisite finishes. Earliest allowed start: \(String(format: "%02d-%02d-%04d", date.day, date.month, date.year))."
         }
     }
 }
