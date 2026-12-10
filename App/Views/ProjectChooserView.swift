@@ -40,7 +40,7 @@ struct ProjectChooserView: View {
                     isEncrypted: true
                 )
             }
-            .frame(maxWidth: 920)
+            .frame(maxWidth: 820)
 
             Spacer(minLength: 28)
 
@@ -73,7 +73,7 @@ struct ProjectChooserView: View {
         createTitle: String,
         isEncrypted: Bool
     ) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Image(systemName: symbol)
                     .font(.system(size: 22, weight: .medium))
@@ -91,7 +91,7 @@ struct ProjectChooserView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Divider().padding(.vertical, 2)
+            Divider()
 
             Button(openTitle) {
                 if isEncrypted {
@@ -115,8 +115,8 @@ struct ProjectChooserView: View {
             .disabled(session.isOpening)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(22)
-        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 280, alignment: .topLeading)
+        .padding(18)
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 240, alignment: .topLeading)
         .background(isEncrypted ? Color.white.opacity(0.025) : FolioStyle.gold.opacity(0.06))
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay {

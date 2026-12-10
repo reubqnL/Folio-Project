@@ -47,7 +47,7 @@ struct LauncherView: View {
                     isEnabled: false
                 ) {}
             }
-            .frame(maxWidth: 920)
+            .frame(maxWidth: 760)
 
             Spacer(minLength: 32)
 
@@ -71,10 +71,10 @@ struct LauncherView: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 13) {
+            VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Image(systemName: symbol)
-                        .font(.system(size: 23, weight: .medium))
+                        .font(.system(size: 21, weight: .medium))
                     Spacer()
                     Text(badge)
                         .font(.caption)
@@ -83,7 +83,7 @@ struct LauncherView: View {
                 .foregroundStyle(isEnabled ? FolioStyle.gold : .secondary)
 
                 Text(title)
-                    .font(.system(size: 22, weight: .semibold))
+                    .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(2)
                     .minimumScaleFactor(0.82)
@@ -100,8 +100,8 @@ struct LauncherView: View {
                     .foregroundStyle(isEnabled ? FolioStyle.gold : .secondary)
                     .lineLimit(2)
             }
-            .padding(22)
-            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 210, alignment: .leading)
+            .padding(18)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 170, alignment: .leading)
             .background(isPrimary ? FolioStyle.gold.opacity(0.075) : Color.white.opacity(0.025))
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .overlay {

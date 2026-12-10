@@ -53,7 +53,7 @@ struct NotesWorkspaceView: View {
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button { session.destination = .projectChooser } label: {
-                    Label("Projects", systemImage: "square.grid.2x2")
+                    Label("Projects", systemImage: "house")
                 }
                 .pointerHoverCursor()
                 .help("Return to the FolioNotes project choices")

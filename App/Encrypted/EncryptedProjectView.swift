@@ -54,7 +54,7 @@ struct EncryptedProjectView: View {
     private var header: some View {
         HStack(spacing: 12) {
             Button(action: onBack) {
-                Label("Projects", systemImage: "chevron.left")
+                Label("Projects", systemImage: "house")
                     .font(.callout)
                     .foregroundStyle(FolioStyle.gold)
                     .frame(minWidth: 72, minHeight: 44)
