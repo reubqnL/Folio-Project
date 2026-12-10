@@ -54,7 +54,7 @@ struct EncryptedProjectView: View {
     private var header: some View {
         HStack(spacing: 12) {
             Button(action: onBack) {
-                Label("Home", systemImage: "house")
+                Label("Projects", systemImage: "chevron.left")
                     .font(.callout)
                     .foregroundStyle(FolioStyle.gold)
                     .frame(minWidth: 72, minHeight: 44)
@@ -62,12 +62,12 @@ struct EncryptedProjectView: View {
             }
             .buttonStyle(.plain)
             .pointerHoverCursor()
-            .help("Return to the project chooser")
+            .help("Return to FolioNotes project choices")
             .disabled(controller.isUnlocking)
             Image(systemName: "lock.doc.fill").foregroundStyle(FolioStyle.gold)
             VStack(alignment: .leading, spacing: 2) {
-                Text(controller.displayName).font(.headline)
-                Text("Notes · Encrypted project (.rdm) · experimental")
+                Text(controller.isUnlocked ? controller.displayName : "Encrypted project").font(.headline)
+                Text("FolioNotes · Encrypted project (.rdm) · experimental")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
@@ -92,12 +92,18 @@ struct EncryptedProjectView: View {
     }
 
     private var idleView: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(spacing: 16) {
             Spacer()
-            Image(systemName: "lock.doc").font(.system(size: 48)).foregroundStyle(FolioStyle.gold)
-            Text("Open your notes").font(.largeTitle.weight(.semibold))
-            Text("Encrypted projects open in the Notes workspace. Folio stores the project in one encrypted .rdm file; .rdm is just the file extension, not an acronym. Encrypted drafts and search data stay in a hidden .folio folder beside it. Choose the containing folder so Folio can access both.")
-                .foregroundStyle(.secondary).frame(maxWidth: 620, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+            EncryptedLockHero()
+                .frame(height: 170)
+            Text(controller.fileURL == nil ? "Open an encrypted project" : "Project locked")
+                .font(.largeTitle.weight(.semibold))
+            Text("Choose the folder containing the encrypted .rdm file. Folio asks for your passphrase before showing its notes.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 520)
+
             if copyIsPreparing {
                 VStack(alignment: .leading, spacing: 9) {
                     ProgressView(value: copyTotal > 0 ? Double(copyCompleted) : nil,
@@ -112,23 +118,22 @@ struct EncryptedProjectView: View {
                         }
                     }
                 }
+                .frame(maxWidth: 520)
             } else {
-                HStack(spacing: 12) {
-                    Button("Create encrypted project…") { controller.chooseToCreate() }
-                        .buttonStyle(.borderedProminent)
-                    Button("Open encrypted project…") { controller.chooseToOpen() }
-                        .buttonStyle(.bordered)
-                    if let onImportCurrent {
-                        Button("Encrypt current project as a copy…", action: onImportCurrent)
-                            .buttonStyle(.bordered)
-                    }
+                Button(controller.fileURL == nil ? "Choose encrypted project…" : "Choose project to unlock…") {
+                    controller.chooseToOpen()
                 }
+                .buttonStyle(.borderedProminent)
+                .pointerHoverCursor()
             }
-            Text("Copying is explicit and non-destructive: the plain project is not deleted or rewritten. Mac Keychain review and runtime security validation remain separate gates. Do not use this build for sensitive data.")
-                .font(.caption).foregroundStyle(.secondary).frame(maxWidth: 620, alignment: .leading)
+
+            Text("Experimental preview · not for sensitive material")
+                .font(.caption)
+                .foregroundStyle(.secondary)
             Spacer()
         }
-        .padding(32).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        .padding(32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var createView: some View {
@@ -170,8 +175,9 @@ struct EncryptedProjectView: View {
         if controller.rdmChoices.isEmpty {
             credentialCard(
                 title: "Unlock encrypted project",
-                subtitle: controller.fileURL?.lastPathComponent ?? "Choose a credential",
+                subtitle: "Enter the passphrase to unlock your notes.",
                 width: 560,
+                showLockHero: true,
                 onBackgroundTap: { isCredentialFocused = false }
             ) {
                 if let notice = controller.notice {
@@ -552,9 +558,15 @@ struct EncryptedProjectView: View {
 
     private func credentialCard<Content: View>(title: String, subtitle: String,
                                                width: CGFloat = 520,
+                                               showLockHero: Bool = false,
                                                onBackgroundTap: (() -> Void)? = nil,
                                                @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 16) {
+            if showLockHero {
+                EncryptedLockHero()
+                    .frame(height: 150)
+                    .frame(maxWidth: .infinity)
+            }
             Text(title).font(.title2.weight(.semibold))
                 .onTapGesture { onBackgroundTap?() }
             Text(subtitle).font(.callout).foregroundStyle(.secondary)

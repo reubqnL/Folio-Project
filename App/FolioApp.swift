@@ -156,6 +156,8 @@ struct RootView: View {
             switch session.destination {
             case .launcher:
                 LauncherView(session: session)
+            case .projectChooser:
+                ProjectChooserView(session: session)
             case .notes:
                 if session.showingEncryptedWorkspace {
                     EncryptedProjectView(controller: session.encrypted,
@@ -163,7 +165,7 @@ struct RootView: View {
                             Task {
                                 await session.encrypted.lock()
                                 session.showingEncryptedWorkspace = false
-                                session.destination = .launcher
+                                session.destination = .projectChooser
                             }
                         },
                         onImportCurrent: session.project == nil ? nil : { session.preparePlainProjectForEncryptedCopy() },

@@ -6,8 +6,9 @@ import FolioCore
 @MainActor
 @Observable
 final class WorkspaceSession {
-    enum Destination: Equatable { case launcher, notes }
+    enum Destination: Equatable { case launcher, projectChooser, notes }
     enum WorkspaceSection: String, CaseIterable { case notes, roadmap, connections }
+    enum EncryptedEntryAction { case create, open }
     /// Both storage modes enter the Notes workspace. This flag chooses the
     /// encrypted adapter while keeping encrypted content out of the plaintext
     /// vault editor and its search/index pipeline.
@@ -165,7 +166,7 @@ final class WorkspaceSession {
         encryptedCopyTask?.cancel()
     }
 
-    func openEncryptedWorkspace() {
+    func openEncryptedWorkspace(startingWith action: EncryptedEntryAction? = nil) {
         guard !isOpening, !preparingEncryptedCopy, !showingNewNote, planning.editRequest == nil else { return }
         Task { @MainActor [weak self] in
             guard let self else { return }
@@ -186,6 +187,11 @@ final class WorkspaceSession {
             workspaceSection = .notes
             showingEncryptedWorkspace = true
             destination = .notes
+            switch action {
+            case .create: encrypted.chooseToCreate()
+            case .open: encrypted.chooseToOpen()
+            case nil: break
+            }
         }
     }
 
@@ -198,8 +204,9 @@ final class WorkspaceSession {
             return
         }
         let panel = NSOpenPanel()
-        panel.title = "Open a Folio project folder"
-        panel.message = "Development build: choose a disposable copy. Markdown and recovery files in a plain vault are not encrypted."
+        panel.title = "Open a FolioNotes project folder"
+        panel.message = "Choose an existing project folder. If it contains Markdown but isn’t set up for Folio yet, Folio will ask before adding its project metadata."
+        panel.prompt = "Open Project"
         panel.canChooseDirectories = true; panel.canChooseFiles = false
         panel.canCreateDirectories = true; panel.allowsMultipleSelection = false
         let result = await withCheckedContinuation { continuation in
@@ -207,6 +214,27 @@ final class WorkspaceSession {
         }
         guard result == .OK, let url = panel.url else { return }
         await openProject(at: url, grant: ScopedProjectFolder(url), mayCreate: true)
+    }
+
+    func createProject() async {
+        guard !isOpening, !showingNewNote, planning.editRequest == nil else { return }
+        isOpening = true
+        defer { isOpening = false }
+        guard await flushAll() else {
+            errorMessage = "Resolve the current project's unsaved or conflicting edits before creating another project."
+            return
+        }
+        let panel = NSOpenPanel()
+        panel.title = "Choose a folder for your new FolioNotes project"
+        panel.message = "Choose an empty folder, or a folder of Markdown notes you want to use. Folio adds its own .folio metadata folder."
+        panel.prompt = "Create Project"
+        panel.canChooseDirectories = true; panel.canChooseFiles = false
+        panel.canCreateDirectories = true; panel.allowsMultipleSelection = false
+        let result = await withCheckedContinuation { continuation in
+            panel.begin { response in continuation.resume(returning: response) }
+        }
+        guard result == .OK, let url = panel.url else { return }
+        await openProject(at: url, grant: ScopedProjectFolder(url), mayCreate: true, requireNewProject: true)
     }
 
     /// Reopens a project from File → Open Recent.
@@ -246,7 +274,7 @@ final class WorkspaceSession {
     /// The shared body of opening a folder, used by both the open panel and
     /// Open Recent. `mayCreate` is false for Open Recent: Folio must never
     /// offer to initialise a project in a folder the user has not just chosen.
-    private func openProject(at url: URL, grant: ScopedProjectFolder, mayCreate: Bool) async {
+    private func openProject(at url: URL, grant: ScopedProjectFolder, mayCreate: Bool, requireNewProject: Bool = false) async {
         do {
             let values = try url.resourceValues(forKeys: [.volumeIsLocalKey])
             guard values.volumeIsLocal == true else {
@@ -254,17 +282,30 @@ final class WorkspaceSession {
                 return
             }
             if let current = store, current.rootURL.standardizedFileURL == url.standardizedFileURL {
+                if requireNewProject {
+                    errorMessage = "That project is already open. Choose another folder to create a new project."
+                    return
+                }
                 destination = .notes; await refreshProject(); return
             }
             let opened: PlainVaultStore
+            var createdHere = false
             do { opened = try await PlainVaultStore.open(at: url) }
             catch VaultError.needsInitialization where mayCreate {
-                let alert = NSAlert()
-                alert.messageText = "Create a Folio project in this folder?"
-                alert.informativeText = "Folio will add a .folio metadata/recovery directory. Existing Markdown is not rewritten during import. This build has not been validated on macOS yet; use a copy, not your only copy."
-                alert.addButton(withTitle: "Create Project"); alert.addButton(withTitle: "Cancel")
-                guard alert.runModal() == .alertFirstButtonReturn else { return }
+                if !requireNewProject {
+                    let alert = NSAlert()
+                    alert.messageText = "Set up Folio in this folder?"
+                    alert.informativeText = "Folio will add a .folio metadata folder. Existing Markdown stays as-is. Use a copy if these files are important."
+                    alert.addButton(withTitle: "Set Up Project"); alert.addButton(withTitle: "Cancel")
+                    guard alert.runModal() == .alertFirstButtonReturn else { return }
+                }
                 opened = try await PlainVaultStore.open(at: url, createIfMissing: true)
+                createdHere = true
+            }
+            if requireNewProject && !createdHere {
+                await opened.close()
+                errorMessage = "That folder already contains a FolioNotes project. Choose Open Project instead, or pick another folder."
+                return
             }
             do {
                 var identity = try await opened.project()

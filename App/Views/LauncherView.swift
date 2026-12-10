@@ -34,18 +34,7 @@ struct LauncherView: View {
                     symbol: "folder",
                     isPrimary: true
                 ) {
-                    Task { await session.chooseProject() }
-                }
-
-                projectChoice(
-                    title: "Encrypted project",
-                    subtitle: "An encrypted-notes preview in one .rdm file. Experimental; not for sensitive material.",
-                    detail: "Open or create an encrypted project",
-                    badge: "Experimental",
-                    symbol: "lock.doc",
-                    isPrimary: false
-                ) {
-                    session.openEncryptedWorkspace()
+                    session.destination = .projectChooser
                 }
 
                 projectChoice(
@@ -58,7 +47,7 @@ struct LauncherView: View {
                     isEnabled: false
                 ) {}
             }
-            .frame(maxWidth: 1120)
+            .frame(maxWidth: 920)
 
             Spacer(minLength: 32)
 

@@ -52,12 +52,12 @@ struct NotesWorkspaceView: View {
         }
         .toolbar {
             ToolbarItem(placement: .navigation) {
-                Button { session.destination = .launcher } label: {
-                    Label("Home", systemImage: "house")
+                Button { session.destination = .projectChooser } label: {
+                    Label("Projects", systemImage: "square.grid.2x2")
                 }
                 .pointerHoverCursor()
-                .help("Return to the Folio home screen")
-                .accessibilityLabel("Home")
+                .help("Return to the FolioNotes project choices")
+                .accessibilityLabel("Projects")
             }
             // Only three toolbar items on the right. The previous ten could not
             // fit a normal window, and AppKit hid the overflow behind a chevron;
