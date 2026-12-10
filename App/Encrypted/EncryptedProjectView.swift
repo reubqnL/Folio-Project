@@ -56,27 +56,10 @@ struct EncryptedProjectView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Button(action: onBack) {
-                Label("Projects", systemImage: "chevron.left")
-                    .font(.callout)
-                    .foregroundStyle(FolioStyle.gold)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .pointerHoverCursor()
-            .help("Back to FolioNotes project choices")
-            .disabled(controller.isUnlocking)
-            Button(action: onHome) {
-                Label("Home", systemImage: "house")
-                    .font(.callout)
-                    .foregroundStyle(FolioStyle.gold)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .pointerHoverCursor()
-            .help("Go to the Folio home page")
+            ProjectNavigationControls(
+                onBack: onBack,
+                onHome: onHome
+            )
             .disabled(controller.isUnlocking)
             Image(systemName: "lock.doc.fill").foregroundStyle(FolioStyle.gold)
             VStack(alignment: .leading, spacing: 2) {

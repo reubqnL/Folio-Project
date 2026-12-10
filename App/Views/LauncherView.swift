@@ -47,7 +47,7 @@ struct LauncherView: View {
                     isEnabled: false
                 ) {}
             }
-            .frame(maxWidth: 760)
+            .frame(maxWidth: 800)
 
             Spacer(minLength: 32)
 
@@ -107,8 +107,8 @@ struct LauncherView: View {
                     .font(.callout.weight(.semibold))
                     .foregroundStyle(.secondary)
             }
-            .padding(16)
-            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 124, alignment: .leading)
+            .padding(18)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 144, alignment: .leading)
             .background(isPrimary ? FolioStyle.gold.opacity(0.075) : Color.white.opacity(0.025))
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .overlay {

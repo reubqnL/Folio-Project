@@ -58,8 +58,10 @@ struct ProjectChooserView: View {
                 Button { session.destination = .launcher } label: {
                     Label("Home", systemImage: "house")
                 }
+                .buttonStyle(.plain)
+                .foregroundStyle(FolioStyle.gold)
                 .pointerHoverCursor()
-                .help("Return to Folio")
+                .help("Go to the Folio home page")
             }
         }
     }
