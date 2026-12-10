@@ -359,6 +359,7 @@ struct RoadmapView: View {
                     }
                 }.padding(14)
             }
+            .pointerHoverCursor()
         }
     }
     private func card(_ item: RoadmapItem) -> some View {

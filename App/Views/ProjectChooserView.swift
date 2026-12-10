@@ -111,8 +111,8 @@ struct ProjectChooserView: View {
             }
             .buttonStyle(.borderedProminent)
             .disabled(session.isOpening)
-            .frame(maxWidth: .infinity, alignment: .leading)
             .handHoverCursor(enabled: !session.isOpening)
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             Button(createTitle) {
                 if isEncrypted {
@@ -123,8 +123,8 @@ struct ProjectChooserView: View {
             }
             .buttonStyle(.bordered)
             .disabled(session.isOpening)
-            .frame(maxWidth: .infinity, alignment: .leading)
             .handHoverCursor(enabled: !session.isOpening)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(18)
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 240, alignment: .topLeading)
@@ -136,5 +136,6 @@ struct ProjectChooserView: View {
                         ? .white.opacity(contrast == .increased ? 0.55 : 0.16)
                         : FolioStyle.gold.opacity(contrast == .increased ? 1 : 0.5))
         }
+        .pointerHoverCursor()
     }
 }
