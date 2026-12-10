@@ -8,56 +8,62 @@ struct ProjectChooserView: View {
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        VStack(spacing: 24) {
-            Spacer(minLength: 28)
+        VStack(spacing: 0) {
+            HStack {
+                FolioHomeButton { session.destination = .launcher }
+                Spacer()
+            }
+            .padding(.horizontal, 22)
+            .padding(.vertical, 14)
 
-            VStack(spacing: 8) {
-                Text("FolioNotes")
-                    .font(.system(size: 30, weight: .semibold))
-                Text("Open a project or start a new one.")
-                    .font(.callout)
+            Divider()
+
+            VStack(spacing: 24) {
+                Spacer(minLength: 28)
+
+                VStack(spacing: 8) {
+                    Text("FolioNotes")
+                        .font(.system(size: 30, weight: .semibold))
+                    Text("Open a project or start a new one.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+
+                HStack(alignment: .top, spacing: 18) {
+                    actionCard(
+                        title: "Plain project",
+                        subtitle: "A folder of Markdown notes. Other apps can read these files.",
+                        symbol: "folder",
+                        badge: "Plain Markdown",
+                        openTitle: "Open a project…",
+                        createTitle: "Create a project…",
+                        isEncrypted: false
+                    )
+
+                    actionCard(
+                        title: "Encrypted project",
+                        subtitle: "A password-protected .rdm file. Experimental; not for sensitive material.",
+                        symbol: "lock.doc",
+                        badge: "Experimental",
+                        openTitle: "Open encrypted project…",
+                        createTitle: "Create encrypted project…",
+                        isEncrypted: true
+                    )
+                }
+                .frame(maxWidth: 820)
+
+                Spacer(minLength: 28)
+
+                Text("Folio doesn’t sync project data. Plain notes are not encrypted; encrypted projects are experimental.")
+                    .font(.caption)
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 700)
             }
-
-            HStack(alignment: .top, spacing: 18) {
-                actionCard(
-                    title: "Plain project",
-                    subtitle: "A folder of Markdown notes. Other apps can read these files.",
-                    symbol: "folder",
-                    badge: "Plain Markdown",
-                    openTitle: "Open a project…",
-                    createTitle: "Create a project…",
-                    isEncrypted: false
-                )
-
-                actionCard(
-                    title: "Encrypted project",
-                    subtitle: "A password-protected .rdm file. Experimental; not for sensitive material.",
-                    symbol: "lock.doc",
-                    badge: "Experimental",
-                    openTitle: "Open encrypted project…",
-                    createTitle: "Create encrypted project…",
-                    isEncrypted: true
-                )
-            }
-            .frame(maxWidth: 820)
-
-            Spacer(minLength: 28)
-
-            Text("Folio doesn’t sync project data. Plain notes are not encrypted; encrypted projects are experimental.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 700)
+            .padding(36)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding(36)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(FolioStyle.canvas)
-        .toolbar {
-            ToolbarItem(placement: .navigation) {
-                FolioHomeButton(action: { session.destination = .launcher }, isInToolbar: true)
-            }
-        }
     }
 
     private func actionCard(

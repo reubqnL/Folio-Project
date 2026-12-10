@@ -1,25 +1,20 @@
 import SwiftUI
 
-/// Compact, shared navigation buttons for project screens. Back returns to
-/// project choices; the filled house always returns to the Folio launcher.
+/// Shared custom-header navigation. Back returns to project choices; the filled
+/// house always returns to the Folio launcher. These controls deliberately stay
+/// out of the native toolbar so their padding and background match everywhere.
 struct ProjectsBackButton: View {
     let action: () -> Void
     var isEnabled = true
-    var isInToolbar = false
 
     var body: some View {
         Button(action: action) {
-            if isInToolbar {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 14, weight: .semibold))
-            } else {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 15, weight: .semibold))
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(Color.white.opacity(0.11)))
-                    .overlay(Circle().stroke(Color.white.opacity(0.09), lineWidth: 1))
-                    .contentShape(Circle())
-            }
+            Image(systemName: "chevron.left")
+                .font(.system(size: 15, weight: .semibold))
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(Color.white.opacity(0.11)))
+                .overlay(Circle().stroke(Color.white.opacity(0.09), lineWidth: 1))
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .foregroundStyle(FolioStyle.gold)
@@ -33,21 +28,15 @@ struct ProjectsBackButton: View {
 struct FolioHomeButton: View {
     let action: () -> Void
     var isEnabled = true
-    var isInToolbar = false
 
     var body: some View {
         Button(action: action) {
-            if isInToolbar {
-                Image(systemName: "house.fill")
-                    .font(.system(size: 15, weight: .semibold))
-            } else {
-                Image(systemName: "house.fill")
-                    .font(.system(size: 16, weight: .semibold))
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(Color.white.opacity(0.11)))
-                    .overlay(Circle().stroke(Color.white.opacity(0.09), lineWidth: 1))
-                    .contentShape(Circle())
-            }
+            Image(systemName: "house.fill")
+                .font(.system(size: 16, weight: .semibold))
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(Color.white.opacity(0.11)))
+                .overlay(Circle().stroke(Color.white.opacity(0.09), lineWidth: 1))
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .foregroundStyle(FolioStyle.gold)

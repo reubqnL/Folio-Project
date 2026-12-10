@@ -51,12 +51,6 @@ struct NotesWorkspaceView: View {
             statusFooter
         }
         .toolbar {
-            ToolbarItem(placement: .navigation) {
-                ProjectsBackButton(action: { session.destination = .projectChooser }, isInToolbar: true)
-            }
-            ToolbarItem(placement: .navigation) {
-                FolioHomeButton(action: { session.destination = .launcher }, isInToolbar: true)
-            }
             // Only three toolbar items on the right. The previous ten could not
             // fit a normal window, and AppKit hid the overflow behind a chevron;
             // the secondary commands now live in one always-visible menu (and in
@@ -73,6 +67,8 @@ struct NotesWorkspaceView: View {
 
     private var statusHeader: some View {
         HStack(spacing: 12) {
+            ProjectsBackButton { session.destination = .projectChooser }
+            FolioHomeButton { session.destination = .launcher }
             Label("Plain project", systemImage: "folder")
                 .font(.callout.weight(.semibold))
                 .foregroundStyle(FolioStyle.gold)
