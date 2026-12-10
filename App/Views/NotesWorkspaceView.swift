@@ -52,10 +52,10 @@ struct NotesWorkspaceView: View {
         }
         .toolbar {
             ToolbarItem(placement: .navigation) {
-                ProjectsBackButton { session.destination = .projectChooser }
+                ProjectsBackButton(action: { session.destination = .projectChooser }, isInToolbar: true)
             }
             ToolbarItem(placement: .navigation) {
-                FolioHomeButton { session.destination = .launcher }
+                FolioHomeButton(action: { session.destination = .launcher }, isInToolbar: true)
             }
             // Only three toolbar items on the right. The previous ten could not
             // fit a normal window, and AppKit hid the overflow behind a chevron;

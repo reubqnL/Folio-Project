@@ -5,15 +5,21 @@ import SwiftUI
 struct ProjectsBackButton: View {
     let action: () -> Void
     var isEnabled = true
+    var isInToolbar = false
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "chevron.left")
-                .font(.system(size: 15, weight: .semibold))
-                .frame(width: 44, height: 44)
-                .background(Circle().fill(Color.white.opacity(0.11)))
-                .overlay(Circle().stroke(Color.white.opacity(0.09), lineWidth: 1))
-                .contentShape(Circle())
+            if isInToolbar {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 14, weight: .semibold))
+            } else {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 15, weight: .semibold))
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(Color.white.opacity(0.11)))
+                    .overlay(Circle().stroke(Color.white.opacity(0.09), lineWidth: 1))
+                    .contentShape(Circle())
+            }
         }
         .buttonStyle(.plain)
         .foregroundStyle(FolioStyle.gold)
@@ -27,15 +33,21 @@ struct ProjectsBackButton: View {
 struct FolioHomeButton: View {
     let action: () -> Void
     var isEnabled = true
+    var isInToolbar = false
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "house.fill")
-                .font(.system(size: 16, weight: .semibold))
-                .frame(width: 44, height: 44)
-                .background(Circle().fill(Color.white.opacity(0.11)))
-                .overlay(Circle().stroke(Color.white.opacity(0.09), lineWidth: 1))
-                .contentShape(Circle())
+            if isInToolbar {
+                Image(systemName: "house.fill")
+                    .font(.system(size: 15, weight: .semibold))
+            } else {
+                Image(systemName: "house.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(Color.white.opacity(0.11)))
+                    .overlay(Circle().stroke(Color.white.opacity(0.09), lineWidth: 1))
+                    .contentShape(Circle())
+            }
         }
         .buttonStyle(.plain)
         .foregroundStyle(FolioStyle.gold)
