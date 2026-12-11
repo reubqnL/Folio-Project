@@ -17,6 +17,8 @@ struct RoadmapView: View {
     @State private var prerequisite: UUID?
     @State private var filter = ""
     @State private var showingTimelineCalendar = false
+    @State private var hoveringViewPicker = false
+    @State private var hoveringAddTask = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,24 +30,35 @@ struct RoadmapView: View {
                 Picker("Roadmap view", selection: $planning.presentation) {
                     Text("Timeline").tag(RoadmapPresentation.timeline)
                     Text("Kanban").tag(RoadmapPresentation.kanban)
-                }.pickerStyle(.segmented).labelsHidden().frame(width: 200).fixedSize()
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(width: 200)
+                .fixedSize()
+                .onHover { hoveringViewPicker = $0 }
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(hoveringViewPicker ? Color.white.opacity(0.28) : .clear, lineWidth: 1))
+                .handHoverCursor()
                 Spacer(minLength: 8)
                 Button { Task { await planning.undo() } } label: { Image(systemName: "arrow.uturn.backward") }.help("Undo roadmap change")
                     .accessibilityLabel("Undo roadmap change")
                     .disabled(!planning.history.canUndo || planning.hasUnwrittenChanges)
                     .fixedSize()
-                    .pointerHoverCursor()
+                    .handHoverCursor()
                 Button { Task { await planning.redo() } } label: { Image(systemName: "arrow.uturn.forward") }.help("Redo roadmap change")
                     .accessibilityLabel("Redo roadmap change")
                     .disabled(!planning.history.canRedo || planning.hasUnwrittenChanges)
                     .fixedSize()
-                    .pointerHoverCursor()
+                    .handHoverCursor()
                 Button("Add task") { planning.beginNew() }
                     .buttonStyle(.borderedProminent)
                     .disabled(planning.snapshot == nil || planning.isSaving)
                     .fixedSize()
-                    .pointerHoverCursor()
-            }.padding(18)
+                    .onHover { hoveringAddTask = $0 }
+                    .overlay(RoundedRectangle(cornerRadius: 7).stroke(hoveringAddTask ? Color.white.opacity(0.3) : .clear, lineWidth: 1))
+                    .handHoverCursor()
+            }
+            .padding(18)
+            .pointerHoverCursor()
             Divider()
             if let failure = planning.failure {
                 HStack { Label(failure, systemImage: "exclamationmark.triangle").font(.caption); Spacer(); Button("Reload") { Task { await planning.reload() } } }
@@ -58,13 +71,17 @@ struct RoadmapView: View {
                         .layoutPriority(-1)
                     Menu("Move…") { ForEach(RoadmapStatus.allCases, id: \.self) { status in Button(status.title) { Task { await planning.moveSelection(to: status) } } } }
                         .fixedSize()
-                        .pointerHoverCursor()
-                    Button("−1 day") { shift(-1) }.fixedSize().pointerHoverCursor()
-                    Button("+1 day") { shift(1) }.fixedSize().pointerHoverCursor()
-                    Button("Delete…") { confirmDelete() }.fixedSize().pointerHoverCursor()
+                        .handHoverCursor()
+                    Button("−1 day") { shift(-1) }.fixedSize().handHoverCursor()
+                    Button("+1 day") { shift(1) }.fixedSize().handHoverCursor()
+                    Button("Delete…") { confirmDelete() }.fixedSize().handHoverCursor()
                     Spacer(minLength: 8)
-                    Button("Clear Selection") { planning.selectedIDs = [] }.fixedSize().pointerHoverCursor()
-                }.controlSize(.small).padding(.horizontal, 16).padding(.vertical, 8)
+                    Button("Clear Selection") { planning.selectedIDs = [] }.fixedSize().handHoverCursor()
+                }
+                .controlSize(.small)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .pointerHoverCursor()
                 Divider()
             }
             if planning.snapshot == nil {
@@ -78,7 +95,7 @@ struct RoadmapView: View {
                     Button("Add your first task") { planning.beginNew() }
                         .buttonStyle(.borderedProminent)
                         .disabled(planning.isSaving)
-                        .pointerHoverCursor()
+                        .handHoverCursor()
                 }
             } else {
                 HStack(spacing: 0) {
@@ -388,7 +405,7 @@ struct RoadmapView: View {
                     Image(systemName: "trash")
                 }
                 .buttonStyle(.plain)
-                .pointerHoverCursor()
+                .handHoverCursor()
                 .help("Delete item")
                 .accessibilityLabel("Delete \(item.title)")
                 .disabled(planning.isSaving || planning.pendingProposal != nil)

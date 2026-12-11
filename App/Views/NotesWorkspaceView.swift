@@ -293,7 +293,7 @@ struct NotesWorkspaceView: View {
                             }
                             .buttonStyle(.plain)
                             .foregroundStyle(.red)
-                            .pointerHoverCursor()
+                            .handHoverCursor()
                             .help("Delete note \(note.title)…")
                             .accessibilityLabel("Delete note \(note.title)")
                             .disabled(session.isDeletingNote || session.isOpening)
