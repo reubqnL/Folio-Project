@@ -25,6 +25,7 @@ struct NotesWorkspaceView: View {
     @State private var pickerFilter = ""
     @State private var showingNotePicker = false
     @State private var hoveredSection: WorkspaceSession.WorkspaceSection?
+    @State private var hoveredDeleteNoteID: UUID?
 
     private var filteredNotes: [VaultNote] {
         filter.isEmpty ? session.notes : session.notes.filter { $0.relativePath.localizedStandardContains(filter) }
@@ -289,11 +290,18 @@ struct NotesWorkspaceView: View {
                             Button(role: .destructive) { confirmDeleteNote(note) } label: {
                                 Image(systemName: "trash")
                                     .frame(width: 32, height: 38)
+                                    .background {
+                                        Circle()
+                                            .fill(Color.red.opacity(hoveredDeleteNoteID == note.id ? 0.14 : 0))
+                                            .shadow(color: Color.red.opacity(hoveredDeleteNoteID == note.id ? 0.42 : 0), radius: 7)
+                                    }
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .foregroundStyle(.red)
                             .handHoverCursor()
+                            .onHover { hoveredDeleteNoteID = $0 ? note.id : nil }
+                            .animation(.easeOut(duration: 0.14), value: hoveredDeleteNoteID)
                             .help("Delete note \(note.title)…")
                             .accessibilityLabel("Delete note \(note.title)")
                             .disabled(session.isDeletingNote || session.isOpening)

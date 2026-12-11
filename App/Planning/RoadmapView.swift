@@ -17,6 +17,7 @@ struct RoadmapView: View {
     @State private var prerequisite: UUID?
     @State private var filter = ""
     @State private var showingTimelineCalendar = false
+    @State private var hoveringDeleteItemID: UUID?
     @State private var hoveringViewPicker = false
     @State private var hoveringAddTask = false
 
@@ -36,7 +37,7 @@ struct RoadmapView: View {
                 .frame(width: 200)
                 .fixedSize()
                 .onHover { hoveringViewPicker = $0 }
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(hoveringViewPicker ? Color.white.opacity(0.28) : .clear, lineWidth: 1))
+                .shadow(color: .white.opacity(hoveringViewPicker ? 0.14 : 0), radius: 5)
                 .handHoverCursor()
                 Spacer(minLength: 8)
                 Button { Task { await planning.undo() } } label: { Image(systemName: "arrow.uturn.backward") }.help("Undo roadmap change")
@@ -54,11 +55,10 @@ struct RoadmapView: View {
                     .disabled(planning.snapshot == nil || planning.isSaving)
                     .fixedSize()
                     .onHover { hoveringAddTask = $0 }
-                    .overlay(RoundedRectangle(cornerRadius: 7).stroke(hoveringAddTask ? Color.white.opacity(0.3) : .clear, lineWidth: 1))
+                    .shadow(color: FolioStyle.gold.opacity(hoveringAddTask ? 0.24 : 0), radius: 6)
                     .handHoverCursor()
             }
             .padding(18)
-            .pointerHoverCursor()
             Divider()
             if let failure = planning.failure {
                 HStack { Label(failure, systemImage: "exclamationmark.triangle").font(.caption); Spacer(); Button("Reload") { Task { await planning.reload() } } }
@@ -81,7 +81,6 @@ struct RoadmapView: View {
                 .controlSize(.small)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
-                .pointerHoverCursor()
                 Divider()
             }
             if planning.snapshot == nil {
@@ -312,7 +311,6 @@ struct RoadmapView: View {
                 }.padding(12).frame(width: 235)
             }
         }
-        .pointerHoverCursor()
     }
 
     /// The items a board column actually displays. The column header used to
@@ -370,7 +368,6 @@ struct RoadmapView: View {
                     }
                 }.padding(14)
             }
-            .pointerHoverCursor()
         }
     }
     private func card(_ item: RoadmapItem) -> some View {
@@ -403,9 +400,17 @@ struct RoadmapView: View {
                     .accessibilityLabel("Edit \(item.title)")
                 Button(role: .destructive) { confirmDelete([item.id]) } label: {
                     Image(systemName: "trash")
+                        .padding(5)
+                        .background {
+                            Circle()
+                                .fill(Color.red.opacity(hoveringDeleteItemID == item.id ? 0.14 : 0))
+                                .shadow(color: Color.red.opacity(hoveringDeleteItemID == item.id ? 0.42 : 0), radius: 7)
+                        }
                 }
                 .buttonStyle(.plain)
                 .handHoverCursor()
+                .onHover { hoveringDeleteItemID = $0 ? item.id : nil }
+                .animation(.easeOut(duration: 0.14), value: hoveringDeleteItemID)
                 .help("Delete item")
                 .accessibilityLabel("Delete \(item.title)")
                 .disabled(planning.isSaving || planning.pendingProposal != nil)
@@ -483,7 +488,6 @@ struct RoadmapView: View {
             }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(FolioStyle.sidebar)
-        .pointerHoverCursor()
     }
     private func repairPanel(_ proposal: RoadmapProposal) -> some View {
         VStack(alignment: .leading, spacing: 9) {

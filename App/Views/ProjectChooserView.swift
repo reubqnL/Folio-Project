@@ -136,6 +136,5 @@ struct ProjectChooserView: View {
                         ? .white.opacity(contrast == .increased ? 0.55 : 0.16)
                         : FolioStyle.gold.opacity(contrast == .increased ? 1 : 0.5))
         }
-        .pointerHoverCursor()
     }
 }
