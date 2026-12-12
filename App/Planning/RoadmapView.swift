@@ -316,6 +316,11 @@ struct RoadmapView: View {
                     ScrollView { LazyVStack(spacing: 9) { ForEach(planning.document.unscheduled) { item in card(item) } } }
                 }.padding(12).frame(width: 235)
             }
+            // The editor stays mounted underneath Roadmap, so its NSTextView can
+            // otherwise leak an I-beam into empty timeline space. Scope arrow
+            // feedback to the non-editable timeline content; child card actions
+            // keep their own hand-cursor modifiers.
+            .pointerHoverCursor()
         }
     }
 
