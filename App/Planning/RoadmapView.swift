@@ -39,10 +39,13 @@ struct RoadmapView: View {
                 .onHover { hoveringViewPicker = $0 }
                 .shadow(color: .white.opacity(hoveringViewPicker ? 0.14 : 0), radius: 5)
                 .handHoverCursor()
-                Color.clear
-                    .frame(minWidth: 8, maxWidth: .infinity)
-                    .contentShape(Rectangle())
-                    .pointerHoverCursor()
+                Spacer(minLength: 8)
+                    .overlay {
+                        Rectangle()
+                            .fill(.clear)
+                            .contentShape(Rectangle())
+                            .pointerHoverCursor()
+                    }
                 Button { Task { await planning.undo() } } label: { Image(systemName: "arrow.uturn.backward") }.help("Undo roadmap change")
                     .accessibilityLabel("Undo roadmap change")
                     .disabled(!planning.history.canUndo || planning.hasUnwrittenChanges)
