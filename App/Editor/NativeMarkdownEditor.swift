@@ -65,6 +65,7 @@ struct NativeMarkdownEditor: NSViewRepresentable {
         scroll.drawsBackground = false
 
         let editor = PasteAwareTextView(usingTextLayoutManager: true)
+        editor.textCursorEnabled = isVisible
         editor.isRichText = false
         editor.allowsUndo = true
         editor.usesFindBar = true
@@ -108,6 +109,7 @@ struct NativeMarkdownEditor: NSViewRepresentable {
         }
         if editor.textColor != foregroundColor { editor.textColor = foregroundColor }
         editor.isEditable = isEditable
+        editor.textCursorEnabled = isVisible
         if let edit = pendingCaptureEdit, edit.id != context.coordinator.lastScheduledCapture {
             context.coordinator.lastScheduledCapture = edit.id
             let coordinator = context.coordinator
@@ -217,6 +219,25 @@ struct NativeMarkdownEditor: NSViewRepresentable {
 @MainActor
 final class PasteAwareTextView: NSTextView {
     var convertedPaste: ((String, NSTextView) -> Void)?
+
+    /// The source editor stays mounted beneath Roadmap/Connections to preserve
+    /// its undo stack and selection. AppKit can still consult its insertion-point
+    /// cursor rect while that editor is visually hidden, so inactive editors
+    /// explicitly contribute an arrow cursor rect instead.
+    var textCursorEnabled = true {
+        didSet {
+            guard oldValue != textCursorEnabled else { return }
+            window?.invalidateCursorRects(for: self)
+        }
+    }
+
+    override func resetCursorRects() {
+        guard textCursorEnabled else {
+            addCursorRect(visibleRect, cursor: .arrow)
+            return
+        }
+        super.resetCursorRects()
+    }
 
     override func paste(_ sender: Any?) {
         let clipboard = NSPasteboard.general
